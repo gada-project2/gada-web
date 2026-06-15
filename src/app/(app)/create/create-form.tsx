@@ -1,0 +1,275 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useForm, useFieldArray, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input, FormField, FormError } from "@/components/ui/Input";
+import { HostingNotEnabled } from "@/components/app/HostingNotEnabled";
+import { GADARING_CATEGORIES } from "@/lib/api/types";
+import type { CreateGadaringDto, CreateTicketDto, TicketType } from "@/lib/api/types";
+import { categoryStyle } from "@/components/app/category";
+import { createGadaringAction } from "@/lib/manage/actions";
+import { cn } from "@/lib/utils";
+
+const fieldClass =
+  "h-11 w-full rounded-[12px] border border-hairline-strong bg-surface px-3.5 text-sm text-ink outline-none transition-colors focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 aria-[invalid=true]:border-coral";
+
+const TIER_TYPES: TicketType[] = ["GENERAL", "STANDARD", "VIP", "VVIP", "TABLE", "SINGLE", "GROUP", "FREE"];
+
+const tierSchema = z.object({
+  name: z.string().min(1, "Name your tier"),
+  type: z.enum(["SINGLE", "GROUP", "VVIP", "VIP", "STANDARD", "GENERAL", "TABLE", "FREE"]),
+  priceNaira: z.coerce.number().min(0, "0 or more"),
+  quantity: z.string().optional(),
+});
+
+const schema = z
+  .object({
+    name: z.string().min(3, "Give your event a name"),
+    category: z.enum(["CONCERT", "CONFERENCE", "PARTY", "MEETING", "VOLUNTEERING", "OTHER"]),
+    visibility: z.enum(["PUBLIC", "PRIVATE"]),
+    description: z.string().optional(),
+    startDateTime: z.string().min(1, "Pick a start time"),
+    endDateTime: z.string().min(1, "Pick an end time"),
+    address: z.string().min(3, "Add an address"),
+    latitude: z.string().optional(),
+    longitude: z.string().optional(),
+    maxParticipants: z.string().optional(),
+    dressCode: z.string().optional(),
+    fyis: z.string().optional(),
+    ticketKind: z.enum(["FREE", "PAID"]),
+    tiers: z.array(tierSchema).min(1, "Add at least one ticket tier"),
+  })
+  .refine((d) => new Date(d.endDateTime) > new Date(d.startDateTime), {
+    message: "End must be after the start time",
+    path: ["endDateTime"],
+  });
+
+type Values = z.input<typeof schema>;
+
+const STEPS = ["Basics", "When & where", "Details", "Tickets"];
+const STEP_FIELDS: (keyof Values)[][] = [
+  ["name", "category", "visibility"],
+  ["startDateTime", "endDateTime", "address"],
+  [],
+  ["ticketKind", "tiers"],
+];
+
+function numOrUndef(s?: string): number | undefined {
+  if (!s || !s.trim()) return undefined;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+export function CreateForm() {
+  const router = useRouter();
+  const [step, setStep] = useState(0);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [gate, setGate] = useState<string | null>(null);
+
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      visibility: "PUBLIC",
+      category: "CONCERT",
+      ticketKind: "FREE",
+      tiers: [{ name: "General admission", type: "FREE", priceNaira: 0, quantity: "" }],
+    },
+  });
+  const { register, control, handleSubmit, trigger, formState: { errors, isSubmitting } } = form;
+  const tiers = useFieldArray({ control, name: "tiers" });
+  const ticketKind = useWatch({ control, name: "ticketKind" });
+  const isFree = ticketKind === "FREE";
+
+  async function next() {
+    const ok = await trigger(STEP_FIELDS[step]);
+    if (ok) setStep((s) => Math.min(s + 1, STEPS.length - 1));
+  }
+
+  if (gate) return <HostingNotEnabled detail={gate} />;
+
+  async function onSubmit(values: Values) {
+    setFormError(null);
+    const dto: CreateGadaringDto = {
+      name: values.name,
+      category: values.category,
+      visibility: values.visibility,
+      ticketKind: values.ticketKind,
+      startDateTime: new Date(values.startDateTime).toISOString(),
+      endDateTime: new Date(values.endDateTime).toISOString(),
+      address: values.address,
+      description: values.description?.trim() || undefined,
+      latitude: numOrUndef(values.latitude),
+      longitude: numOrUndef(values.longitude),
+      maxParticipants: numOrUndef(values.maxParticipants),
+      dressCode: values.dressCode?.trim() || undefined,
+      fyis: values.fyis?.trim() || undefined,
+    };
+    const tierDtos: CreateTicketDto[] = values.tiers.map((t) => ({
+      type: t.type,
+      name: t.name,
+      priceKobo: values.ticketKind === "FREE" ? 0 : Math.round((Number(t.priceNaira) || 0) * 100),
+      quantity: numOrUndef(t.quantity),
+    }));
+
+    const res = await createGadaringAction(dto, tierDtos);
+    if (res.ok) { router.push(`/manage/${res.id}`); return; }
+    if (res.gate) { setGate(res.error); return; }
+    setFormError(res.error);
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">Create a gadaring</h1>
+        <p className="text-sm text-muted">It saves as a draft — you can publish when it&apos;s ready.</p>
+      </header>
+
+      {/* Step indicator */}
+      <ol className="flex items-center gap-2 text-xs font-medium">
+        {STEPS.map((label, i) => (
+          <li key={label} className={cn("flex items-center gap-2", i <= step ? "text-brand-ink" : "text-faint")}>
+            <span className={cn("grid h-6 w-6 place-items-center rounded-full text-[11px]", i <= step ? "bg-brand text-white" : "bg-hairline text-muted")}>{i + 1}</span>
+            <span className="hidden sm:inline">{label}</span>
+            {i < STEPS.length - 1 && <span className="mx-1 h-px w-4 bg-hairline-strong" aria-hidden />}
+          </li>
+        ))}
+      </ol>
+
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <Card className="space-y-4 p-5 sm:p-6">
+          <FormError>{formError}</FormError>
+
+          {step === 0 && (
+            <>
+              <FormField label="Event name" htmlFor="name" error={errors.name?.message}>
+                <Input id="name" placeholder="Abuja Jazz Night" aria-invalid={!!errors.name} {...register("name")} />
+              </FormField>
+              <FormField label="Category" htmlFor="category" error={errors.category?.message}>
+                <select id="category" className={fieldClass} {...register("category")}>
+                  {GADARING_CATEGORIES.map((c) => <option key={c} value={c}>{categoryStyle(c).label}</option>)}
+                </select>
+              </FormField>
+              <FormField label="Visibility" htmlFor="visibility" error={errors.visibility?.message}>
+                <select id="visibility" className={fieldClass} {...register("visibility")}>
+                  <option value="PUBLIC">Public — listed in discovery</option>
+                  <option value="PRIVATE">Private — only people with the link</option>
+                </select>
+              </FormField>
+              <FormField label="Description" htmlFor="description" error={errors.description?.message}>
+                <textarea id="description" rows={4} placeholder="What's the gathering about?" className={`${fieldClass} h-auto resize-y py-2.5`} {...register("description")} />
+              </FormField>
+            </>
+          )}
+
+          {step === 1 && (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField label="Starts" htmlFor="startDateTime" error={errors.startDateTime?.message}>
+                  <Input id="startDateTime" type="datetime-local" aria-invalid={!!errors.startDateTime} {...register("startDateTime")} />
+                </FormField>
+                <FormField label="Ends" htmlFor="endDateTime" error={errors.endDateTime?.message}>
+                  <Input id="endDateTime" type="datetime-local" aria-invalid={!!errors.endDateTime} {...register("endDateTime")} />
+                </FormField>
+              </div>
+              <FormField label="Address" htmlFor="address" error={errors.address?.message}>
+                <Input id="address" placeholder="12 Adetokunbo Ademola Crescent, Wuse 2, Abuja" aria-invalid={!!errors.address} {...register("address")} />
+              </FormField>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField label="Latitude (optional)" htmlFor="latitude" error={errors.latitude?.message}>
+                  <Input id="latitude" inputMode="decimal" placeholder="9.0765" {...register("latitude")} />
+                </FormField>
+                <FormField label="Longitude (optional)" htmlFor="longitude" error={errors.longitude?.message}>
+                  <Input id="longitude" inputMode="decimal" placeholder="7.3986" {...register("longitude")} />
+                </FormField>
+              </div>
+              <p className="text-xs text-faint">Tip: a lat/long lets your event show up in &ldquo;near me&rdquo; searches. You can add map ping points after creating.</p>
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <FormField label="Participant limit (optional)" htmlFor="maxParticipants" error={errors.maxParticipants?.message}>
+                <Input id="maxParticipants" inputMode="numeric" placeholder="200" {...register("maxParticipants")} />
+              </FormField>
+              <FormField label="Dress code (optional)" htmlFor="dressCode" error={errors.dressCode?.message}>
+                <Input id="dressCode" placeholder="All-white attire" {...register("dressCode")} />
+              </FormField>
+              <FormField label="Good to know / FYIs (optional)" htmlFor="fyis" error={errors.fyis?.message}>
+                <textarea id="fyis" rows={3} placeholder="Parking on site. No outside drinks." className={`${fieldClass} h-auto resize-y py-2.5`} {...register("fyis")} />
+              </FormField>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <FormField label="Ticket type" htmlFor="ticketKind" error={errors.ticketKind?.message}>
+                <select id="ticketKind" className={fieldClass} {...register("ticketKind")}>
+                  <option value="FREE">Free entry</option>
+                  <option value="PAID">Paid</option>
+                </select>
+              </FormField>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-ink">Ticket tiers</span>
+                  <Button type="button" variant="secondary" size="sm" onClick={() => tiers.append({ name: "", type: isFree ? "FREE" : "GENERAL", priceNaira: 0, quantity: "" })}>
+                    <Plus className="h-4 w-4" /> Add tier
+                  </Button>
+                </div>
+                {typeof errors.tiers?.message === "string" && <p className="text-sm text-coral-ink" role="alert">{errors.tiers.message}</p>}
+
+                {tiers.fields.map((f, i) => (
+                  <Card key={f.id} className="space-y-3 p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium uppercase tracking-wide text-faint">Tier {i + 1}</span>
+                      {tiers.fields.length > 1 && (
+                        <button type="button" onClick={() => tiers.remove(i)} className="text-muted hover:text-coral-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded" aria-label={`Remove tier ${i + 1}`}>
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <FormField label="Tier name" htmlFor={`tier-name-${i}`} error={errors.tiers?.[i]?.name?.message}>
+                        <Input id={`tier-name-${i}`} placeholder="General admission" {...register(`tiers.${i}.name`)} />
+                      </FormField>
+                      <FormField label="Type" htmlFor={`tier-type-${i}`} error={errors.tiers?.[i]?.type?.message}>
+                        <select id={`tier-type-${i}`} className={fieldClass} {...register(`tiers.${i}.type`)}>
+                          {TIER_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                      </FormField>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <FormField label={isFree ? "Price" : "Price (₦)"} htmlFor={`tier-price-${i}`} error={errors.tiers?.[i]?.priceNaira?.message}>
+                        <Input id={`tier-price-${i}`} inputMode="numeric" placeholder="0" disabled={isFree} {...register(`tiers.${i}.priceNaira`)} />
+                      </FormField>
+                      <FormField label="Quantity (optional)" htmlFor={`tier-qty-${i}`} error={errors.tiers?.[i]?.quantity?.message}>
+                        <Input id={`tier-qty-${i}`} inputMode="numeric" placeholder="Unlimited" {...register(`tiers.${i}.quantity`)} />
+                      </FormField>
+                    </div>
+                  </Card>
+                ))}
+                {isFree && <p className="text-xs text-faint">Free events: every tier is priced at ₦0.</p>}
+              </div>
+            </>
+          )}
+
+          <div className="flex items-center justify-between pt-2">
+            <Button type="button" variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0 || isSubmitting}>
+              Back
+            </Button>
+            {step < STEPS.length - 1 ? (
+              <Button type="button" onClick={next}>Continue</Button>
+            ) : (
+              <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Creating…" : "Create draft"}</Button>
+            )}
+          </div>
+        </Card>
+      </form>
+    </div>
+  );
+}

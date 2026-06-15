@@ -1,0 +1,132 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, CalendarDays, MapPin, Ticket, Users, HeartHandshake, ScanLine } from "lucide-react";
+import { requireUser } from "@/lib/auth/session";
+import { canConvene } from "@/lib/auth/capabilities";
+import { getGadaring, getTickets, getPingPoints, getVolunteerConfig } from "@/lib/api/gadarings";
+import { listAssignees } from "@/lib/api/manage";
+import { Card } from "@/components/ui/Card";
+import { Pill } from "@/components/ui/Pill";
+import { HostingNotEnabled } from "@/components/app/HostingNotEnabled";
+import { ManageActions } from "@/components/app/manage/ManageActions";
+import { TierManager } from "@/components/app/manage/TierManager";
+import { PingPointManager } from "@/components/app/manage/PingPointManager";
+import { AssigneeManager } from "@/components/app/manage/AssigneeManager";
+import { formatEventDate } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Manage event" };
+
+function statusPill(status: string) {
+  if (status === "ONGOING") return <Pill tone="coral">Live now</Pill>;
+  if (status === "DRAFT") return <Pill tone="neutral">Draft</Pill>;
+  if (status === "CANCELLED") return <Pill tone="coral">Cancelled</Pill>;
+  if (status === "PAST") return <Pill tone="neutral">Past</Pill>;
+  return <Pill tone="brand">Upcoming</Pill>;
+}
+
+function adminPill(adminStatus: string) {
+  if (adminStatus === "APPROVED") return <Pill tone="brand">Approved</Pill>;
+  if (adminStatus === "DECLINED") return <Pill tone="coral">Declined</Pill>;
+  return <Pill tone="invited">Pending review</Pill>;
+}
+
+export default async function ManageDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
+  if (!canConvene(user)) return <HostingNotEnabled />;
+
+  const { id } = await params;
+  const gadaring = await getGadaring(id);
+  if (!gadaring) notFound();
+
+  const [tickets, pingPoints, roles, assignees] = await Promise.all([
+    getTickets(id),
+    getPingPoints(id),
+    getVolunteerConfig(id),
+    listAssignees(id),
+  ]);
+
+  const capacity = tickets.reduce((sum, t) => sum + (t.quantity ?? 0), 0);
+
+  const metrics = [
+    { icon: Ticket, label: "Ticket tiers", value: String(tickets.length) },
+    { icon: Users, label: "Capacity", value: capacity > 0 ? capacity.toLocaleString() : (gadaring.maxParticipants?.toLocaleString() ?? "—") },
+    { icon: HeartHandshake, label: "Volunteer roles", value: String(roles.length) },
+    { icon: MapPin, label: "Ping points", value: String(pingPoints.length) },
+  ];
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-8">
+      <Link href="/manage" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/40 rounded">
+        <ArrowLeft className="h-4 w-4" aria-hidden /> Your events
+      </Link>
+
+      {/* Header */}
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {statusPill(gadaring.status)}
+          {gadaring.status !== "DRAFT" && adminPill(gadaring.adminStatus)}
+          <Pill tone="neutral">{gadaring.visibility === "PRIVATE" ? "Private" : "Public"}</Pill>
+        </div>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">{gadaring.name}</h1>
+        <p className="flex items-center gap-2 text-sm text-muted"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden /> {formatEventDate(gadaring.startDateTime)}</p>
+        <p className="flex items-center gap-2 text-sm text-muted"><MapPin className="h-4 w-4 shrink-0" aria-hidden /> {gadaring.address}</p>
+        <div className="flex items-center gap-3 pt-1">
+          <ManageActions id={gadaring.id} status={gadaring.status} />
+          <Link href={`/events/${gadaring.id}`} className="text-sm font-medium text-brand-ink hover:underline">View public page →</Link>
+        </div>
+        {gadaring.status === "DRAFT" && (
+          <p className="rounded-[12px] bg-invited-tint px-3.5 py-2.5 text-sm text-invited-ink">
+            Publishing submits this event for admin review (adminStatus becomes <strong>Pending</strong>). It appears in Discover once approved.
+          </p>
+        )}
+      </header>
+
+      {/* Check-in entry — prominent for live/upcoming events */}
+      <Link
+        href={`/manage/${gadaring.id}/checkin`}
+        className="flex items-center justify-between gap-3 rounded-lg bg-brand px-5 py-4 text-white outline-none transition-colors hover:bg-brand-ink focus-visible:ring-2 focus-visible:ring-brand/50"
+      >
+        <span className="flex items-center gap-3">
+          <ScanLine className="h-5 w-5" aria-hidden />
+          <span>
+            <span className="block font-semibold">Open check-in scanner</span>
+            <span className="block text-sm text-white/85">Scan ticket QR codes at the gate</span>
+          </span>
+        </span>
+        <span aria-hidden>→</span>
+      </Link>
+
+      <Link href={`/manage/${gadaring.id}/volunteers`} className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-surface px-5 py-4 outline-none transition-colors hover:border-hairline-strong focus-visible:ring-2 focus-visible:ring-brand/40">
+        <span className="flex items-center gap-3">
+          <HeartHandshake className="h-5 w-5 text-volunteering-ink" aria-hidden />
+          <span>
+            <span className="block font-semibold text-ink">Manage volunteers</span>
+            <span className="block text-sm text-muted">Configure roles and review applications</span>
+          </span>
+        </span>
+        <span aria-hidden className="text-faint">→</span>
+      </Link>
+
+      {/* Metrics */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {metrics.map((m) => (
+          <Card key={m.label} className="space-y-1 p-4">
+            <m.icon className="h-5 w-5 text-muted" aria-hidden />
+            <p className="text-xl font-semibold text-ink">{m.value}</p>
+            <p className="text-xs text-faint">{m.label}</p>
+          </Card>
+        ))}
+      </section>
+      <p className="-mt-4 text-xs text-faint">
+        {/* TODO(backend): live tickets-sold / checked-in / revenue need a sales-aggregate endpoint; not exposed yet. */}
+        Live sales, check-ins and revenue analytics arrive when the backend exposes them.
+      </p>
+
+      <TierManager gadaringId={gadaring.id} tiers={tickets} />
+      <PingPointManager gadaringId={gadaring.id} pingPoints={pingPoints} />
+      <AssigneeManager gadaringId={gadaring.id} assignees={assignees} />
+    </div>
+  );
+}
