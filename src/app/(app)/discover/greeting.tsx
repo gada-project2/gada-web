@@ -3,7 +3,7 @@ import { useUser } from "../user-context";
 
 export function Greeting() {
   const user = useUser();
-  const name = user.displayName?.trim() || user.email.split("@")[0];
+  const name = user?.displayName?.trim() || user?.email?.split("@")[0] || "there";
   return (
     <div className="space-y-1">
       <p className="text-sm text-muted">Welcome back, {name} 👋</p>

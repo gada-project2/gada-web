@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import type { CurrentUser, ThemePref } from "@/lib/api/types";
 import { GADARING_CATEGORIES } from "@/lib/api/types";
@@ -9,6 +10,7 @@ import { Input, FormField, FormError } from "@/components/ui/Input";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { categoryStyle } from "@/components/app/category";
 import { updateProfileAction } from "@/lib/account/actions";
+import { deleteUpload } from "@/lib/upload/actions";
 import { cn } from "@/lib/utils";
 
 const inputClass = "h-11 w-full rounded-[12px] border border-hairline-strong bg-surface px-3.5 text-sm text-ink outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30";
@@ -20,11 +22,12 @@ const LANGUAGES = [
 ];
 
 export function ProfileForm({ user, initialPhotoUrl }: { user: CurrentUser; initialPhotoUrl?: string | null }) {
-  const [displayName, setDisplayName] = useState(user.displayName ?? "");
-  const [photoKey, setPhotoKey] = useState(user.photoKey ?? "");
-  const [interests, setInterests] = useState<string[]>(user.interests ?? []);
-  const [language, setLanguage] = useState(user.language ?? "en");
-  const [theme, setTheme] = useState<ThemePref>((user.theme as ThemePref) ?? "system");
+  const router = useRouter();
+  const [displayName, setDisplayName] = useState(user?.displayName ?? "");
+  const [photoKey, setPhotoKey] = useState(user?.photoKey ?? "");
+  const [interests, setInterests] = useState<string[]>(user?.interests ?? []);
+  const [language, setLanguage] = useState(user?.language ?? "en");
+  const [theme, setTheme] = useState<ThemePref>((user?.theme as ThemePref) ?? "system");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -45,23 +48,56 @@ export function ProfileForm({ user, initialPhotoUrl }: { user: CurrentUser; init
         language,
         theme,
       });
-      if (res.ok) setSaved(true);
+      if (res.ok) { setSaved(true); router.refresh(); }
       else setError(res.error);
     });
   }
 
   function onPhotoUploaded(key: string) {
+    // Capture the avatar key we're about to replace, so we can clean it up after.
+    const prev = photoKey;
     setPhotoKey(key);
     setError(null);
     setSaved(false);
     startTransition(async () => {
       const res = await updateProfileAction({ photoKey: key });
-      if (res.ok) setSaved(true);
-      else setError(res.error);
+      if (res.ok) {
+        setSaved(true);
+        router.refresh();
+        cleanupOldKey(prev, key);
+      } else setError(res.error);
     });
   }
 
-  const initial = (displayName.trim() || user.email).charAt(0).toUpperCase();
+  // Best-effort cleanup of a now-unreferenced avatar we own. Only delete a real
+  // R2 key we just replaced/removed — never a public CDN URL. Failure is ignored.
+  function cleanupOldKey(prev: string, next: string) {
+    if (prev && prev !== next && !/^https?:\/\//i.test(prev)) {
+      deleteUpload(prev).catch(() => {});
+    }
+  }
+
+  function onPhotoRemoved() {
+    const prev = photoKey;
+    if (!prev) return;
+    setPhotoKey("");
+    setError(null);
+    setSaved(false);
+    startTransition(async () => {
+      // Clear the key on the record first; only delete the file once that succeeds.
+      const res = await updateProfileAction({ photoKey: null });
+      if (res.ok) {
+        setSaved(true);
+        router.refresh();
+        cleanupOldKey(prev, "");
+      } else {
+        setPhotoKey(prev); // restore on failure
+        setError(res.error);
+      }
+    });
+  }
+
+  const initial = (displayName?.trim() || user?.email || "?").charAt(0).toUpperCase();
 
   return (
     <div className="space-y-5">
@@ -70,10 +106,12 @@ export function ProfileForm({ user, initialPhotoUrl }: { user: CurrentUser; init
           initialUrl={initialPhotoUrl}
           fallback={initial}
           type="avatar"
+          alt="Your profile photo"
           disabled={pending}
           onUploaded={onPhotoUploaded}
+          onRemove={photoKey ? onPhotoRemoved : undefined}
         />
-        <p className="text-sm text-muted">{displayName.trim() || user.email} · {user.email}</p>
+        <p className="text-sm text-muted">{displayName.trim() || user?.email} · {user?.email}</p>
       </div>
 
       <Card className="space-y-4 p-5">

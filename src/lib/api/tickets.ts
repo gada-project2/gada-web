@@ -21,7 +21,7 @@ function asArray<T>(data: unknown): T[] {
 }
 
 export async function purchaseFree(gadaringId: string, ticketId: string, quantity = 1): Promise<Purchase> {
-  return apiFetch<Purchase>(`/gadarings/${enc(gadaringId)}/tickets/${enc(ticketId)}/purchase`, {
+  return apiFetch<Purchase>(`/events/${enc(gadaringId)}/tickets/${enc(ticketId)}/purchase`, {
     method: "POST",
     body: { quantity },
     token: await token(),
@@ -34,7 +34,7 @@ export async function initiatePaidPurchase(
   quantity = 1,
   provider: PaymentProvider = "PAYSTACK",
 ): Promise<PaidPurchaseInit> {
-  return apiFetch<PaidPurchaseInit>(`/gadarings/${enc(gadaringId)}/tickets/${enc(ticketId)}/purchase/paid`, {
+  return apiFetch<PaidPurchaseInit>(`/events/${enc(gadaringId)}/tickets/${enc(ticketId)}/purchase/paid`, {
     method: "POST",
     body: { quantity, provider },
     token: await token(),

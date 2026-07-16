@@ -34,7 +34,7 @@ export async function createGadaringAction(
     created = await createGadaring(gadaring);
   } catch (err) {
     if (err instanceof ApiError && err.status === 403) {
-      // No convener-verification endpoint exists yet — fail honestly, never fake it.
+      // Not a convener — surface the gate so HostingNotEnabled offers verification.
       const verification = err.code === "CONVENER_VERIFICATION_REQUIRED";
       return {
         ok: false,
@@ -93,17 +93,19 @@ export async function repeatAction(id: string, startDateTime: string, endDateTim
       name: g.name,
       category: g.category,
       visibility: g.visibility,
-      startDateTime,
-      endDateTime,
-      address: g.address,
-      ticketKind: g.ticketKind,
+      startDate: startDateTime,
+      endDate: endDateTime,
+      venue: g.venue,
+      // Response carries `isFree`/`additionalInfo`/`volunteerConfig`; map back to
+      // the create DTO's request field names.
+      ticketKind: g.isFree ? "FREE" : "PAID",
       description: g.description,
       latitude: g.latitude,
       longitude: g.longitude,
-      maxParticipants: g.maxParticipants,
+      maxAttendees: g.maxAttendees ?? undefined,
       dressCode: g.dressCode,
-      fyis: g.fyis,
-      volunteerEnabled: g.volunteerEnabled,
+      fyis: g.additionalInfo ?? undefined,
+      volunteerEnabled: g.volunteerConfig != null,
     };
     const created = await repeatGadaring(id, dto);
     newId = created.id;

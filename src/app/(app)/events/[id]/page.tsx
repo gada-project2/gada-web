@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { CalendarDays, MapPin } from "lucide-react";
 import { getGadaring, getTickets, getVolunteerConfig, getPingPoints, getAssignees } from "@/lib/api/gadarings";
 import { myApplications } from "@/lib/api/volunteers";
+import { resolveMediaUrl } from "@/lib/api/storage";
 import { Pill } from "@/components/ui/Pill";
 import { categoryStyle } from "@/components/app/category";
 import { EventDetailTabs } from "@/components/app/EventDetailTabs";
@@ -24,12 +25,13 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   // getGadaring returns null for 404 and 403 (private) — both render as not found.
   if (!gadaring) notFound();
 
-  const [tickets, roles, pingPoints, assignees, myApps] = await Promise.all([
+  const [tickets, roles, pingPoints, assignees, myApps, bannerUrl] = await Promise.all([
     getTickets(id),
     getVolunteerConfig(id),
     getPingPoints(id),
     getAssignees(id),
     myApplications().catch(() => []),
+    resolveMediaUrl(gadaring.bannerKey),
   ]);
 
   // The viewer's volunteer application status for THIS event, if any.
@@ -42,7 +44,12 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   return (
     <article className="mx-auto max-w-3xl space-y-6">
       <div className={cn("relative grid h-44 place-items-center overflow-hidden rounded-lg sm:h-56", style.bg)}>
-        <Icon className={cn("h-16 w-16", style.fg)} aria-hidden />
+        {bannerUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- matches ImageUpload; signed R2 URLs aren't in next/image remotePatterns
+          <img src={bannerUrl} alt={gadaring.name} className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <Icon className={cn("h-16 w-16", style.fg)} aria-hidden />
+        )}
         <span className="absolute left-4 top-4 flex gap-2">
           {isLive ? <Pill tone="coral">Live now</Pill> : <Pill tone="neutral">{style.label}</Pill>}
           {gadaring.status === "CANCELLED" && <Pill tone="coral">Cancelled</Pill>}
@@ -52,12 +59,12 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
       <header className="space-y-3">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">{gadaring.name}</h1>
         <div className="flex flex-col gap-1.5 text-sm text-muted">
-          <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden /> {formatEventDate(gadaring.startDateTime)}</span>
-          <span className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" aria-hidden /> {gadaring.address}</span>
+          <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden /> {formatEventDate(gadaring.startDate)}</span>
+          <span className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" aria-hidden /> {gadaring.venue}</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Pill tone="brand">{gadaring.ticketKind === "FREE" ? "Free entry" : "Paid"}</Pill>
-          {gadaring.volunteerEnabled && <Pill tone="volunteering">Volunteers needed</Pill>}
+          <Pill tone="brand">{gadaring.isFree ? "Free entry" : "Paid"}</Pill>
+          {roles.length > 0 && <Pill tone="volunteering">Volunteers needed</Pill>}
         </div>
       </header>
 

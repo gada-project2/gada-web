@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, MapPin, ArrowLeft } from "lucide-react";
 import { getTicket } from "@/lib/api/tickets";
+import { resolveMediaUrl } from "@/lib/api/storage";
 import { Card } from "@/components/ui/Card";
 import { TicketQr } from "@/components/app/TicketQr";
 import { statusPill } from "@/components/app/TicketCard";
@@ -17,8 +18,9 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ p
   const purchase = await getTicket(purchaseId);
   if (!purchase) notFound();
 
-  const g = purchase.gadaring;
+  const g = purchase.event;
   const tier = purchase.ticketTier;
+  const bannerUrl = await resolveMediaUrl(g?.bannerKey);
 
   return (
     <article className="mx-auto max-w-xl space-y-6">
@@ -31,13 +33,20 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ p
           <h1 className="text-2xl font-semibold tracking-tight text-ink">{g?.name ?? "Your ticket"}</h1>
           {statusPill(purchase)}
         </div>
-        {g?.startDateTime && (
-          <p className="flex items-center gap-2 text-sm text-muted"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden /> {formatEventDate(g.startDateTime)}</p>
+        {g?.startDate && (
+          <p className="flex items-center gap-2 text-sm text-muted"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden /> {formatEventDate(g.startDate)}</p>
         )}
-        {g?.address && (
-          <p className="flex items-center gap-2 text-sm text-muted"><MapPin className="h-4 w-4 shrink-0" aria-hidden /> {g.address}</p>
+        {g?.venue && (
+          <p className="flex items-center gap-2 text-sm text-muted"><MapPin className="h-4 w-4 shrink-0" aria-hidden /> {g.venue}</p>
         )}
       </div>
+
+      {bannerUrl && (
+        <div className="relative h-40 overflow-hidden rounded-lg">
+          {/* eslint-disable-next-line @next/next/no-img-element -- matches ImageUpload; signed R2 URLs aren't in next/image remotePatterns */}
+          <img src={bannerUrl} alt={g?.name ?? "Event banner"} className="absolute inset-0 h-full w-full object-cover" />
+        </div>
+      )}
 
       <TicketQr purchase={purchase} />
 

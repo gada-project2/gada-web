@@ -46,7 +46,7 @@ export default async function VolunteeringPage() {
                   <h3 className="line-clamp-1 font-semibold text-ink">{a.gadaring?.name ?? "Event"}</h3>
                   <p className="text-sm text-muted">
                     {a.volunteerRole?.roleName ?? "Volunteer"}
-                    {a.gadaring?.startDateTime ? ` · ${formatEventDateShort(a.gadaring.startDateTime)}` : ""}
+                    {a.gadaring?.startDate ? ` · ${formatEventDateShort(a.gadaring.startDate)}` : ""}
                   </p>
                 </div>
                 {statusPill(a.status)}

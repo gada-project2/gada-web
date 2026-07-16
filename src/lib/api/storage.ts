@@ -9,29 +9,25 @@ async function token() {
   return (await getTokens()).accessToken;
 }
 
-// The download/delete endpoints take the object key as a base64 path param
-// (the spec's example value decodes to a plain key like "avatar/user123/abc.jpg").
-// encodeURIComponent keeps base64's "/" "+" "=" safe inside the path segment; the
-// API decodes it back before base64-decoding.
+// The download/delete endpoints take the RAW object key as a URL-encoded path
+// param (e.g. "banner/<id>/file.png" → "banner%2F<id>%2Ffile.png"). Production
+// expects the raw key, NOT base64 (base64 → 404 "File not found"). encodeURIComponent
+// escapes the "/" so the whole key stays a single path segment.
 function keyParam(key: string) {
-  return encodeURIComponent(Buffer.from(key).toString("base64"));
+  return encodeURIComponent(key);
 }
 
 /**
  * POST /storage/presign/upload — request a signed R2 URL for a single file.
- * Params go on the query string (type, mimeType, filename). Returns the URL to
- * PUT the file to and the `key` to persist. The browser does the PUT directly;
- * this URL must not be proxied through our server.
+ * The API expects a JSON body { contentType, purpose } (NOT query params) —
+ * sending an empty body with application/json is rejected 400. Returns the URL
+ * to PUT the file to and the `key` to persist.
  */
 export async function presignUpload(input: PresignUploadInput): Promise<PresignUploadResult> {
-  const qs = new URLSearchParams({
-    type: input.type,
-    mimeType: input.mimeType,
-    filename: input.filename,
-  });
-  return apiFetch<PresignUploadResult>(`/storage/presign/upload?${qs.toString()}`, {
+  return apiFetch<PresignUploadResult>(`/storage/presign/upload`, {
     method: "POST",
     token: await token(),
+    body: { contentType: input.mimeType, purpose: input.type },
   });
 }
 
@@ -61,7 +57,12 @@ export async function resolveMediaUrl(keyOrUrl: string | null | undefined): Prom
   if (/^https?:\/\//i.test(keyOrUrl)) return keyOrUrl;
   try {
     return (await presignDownload(keyOrUrl)).downloadUrl;
-  } catch {
+  } catch (err) {
+    // Don't fail the render over an unresolvable image, but make breakage
+    // visible in dev instead of silently showing "no image".
+    if (process.env.NODE_ENV === "development") {
+      console.warn("[resolveMediaUrl] failed to resolve:", keyOrUrl, err);
+    }
     return null;
   }
 }

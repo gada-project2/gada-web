@@ -16,7 +16,7 @@ export default async function DmThreadPage({ params }: { params: Promise<{ userI
         <ArrowLeft className="h-4 w-4" aria-hidden /> Messages
       </Link>
 
-      <ChatThread title="Direct message" queryKey={["dm", userId]} loadMessages={() => loadDirectThread(userId)} />
+      <ChatThread title="Direct message" queryKey={["dm", userId]} loadMessages={loadDirectThread.bind(null, userId)} />
     </div>
   );
 }

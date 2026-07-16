@@ -1,10 +1,16 @@
 export type ApiEnvelope<T> = { success: boolean; data: T; meta?: { page: number; perPage: number; total: number } };
-export type Capabilities = { canConvene: boolean; isVendor: boolean; isVolunteer: boolean; isAdmin: boolean };
+// Production /auth/me returns capability flags as flat booleans on the user
+// object (no nested `capabilities`). The extra profile fields below come from
+// GET /users/me, which this same type also models.
 export type CurrentUser = {
   id: string; email: string; phoneNumber?: string | null; displayName?: string | null;
   photoKey?: string | null; status: string; isVerified: boolean; interests?: string[];
-  language?: string | null; theme?: string | null;
-  capabilities?: Capabilities; role?: string;
+  language?: string | null; theme?: string | null; role?: string;
+  canConvene: boolean;
+  isVendor: boolean;
+  isVolunteer: boolean;
+  ninVerified: boolean;
+  requiresVerification: boolean;
 };
 export type Tokens = { accessToken: string; refreshToken: string };
 
@@ -22,21 +28,19 @@ export type SignUpDto = { email: string };
 /** POST /auth/send-otp & /auth/send-signin-otp — both take SendOtpDto. */
 export type SendOtpDto = { email: string };
 
-/** POST /auth/verify-otp & /auth/signin-otp — both take VerifyOtpDto. */
-export type VerifyOtpDto = { email: string; otp: string };
+/** Context an OTP is being verified for (required by POST /auth/verify-otp). */
+export type OtpPurpose = "SIGNUP" | "SIGNIN" | "RESET_PASSWORD";
+/** POST /auth/verify-otp — the code field is `code` (min 6) and `purpose` is required. */
+export type VerifyOtpDto = { email: string; code: string; purpose: OtpPurpose };
 
 /**
- * POST /auth/complete-signup — step 3, returns tokens.
- * NOTE: the live spec marks `role` AND `confirmPassword` as *required*
- * (`role` is a non-optional enum). We always send `role: "PARTICIPANT"`
- * server-side (attend-capable default) and never expose a role picker.
+ * POST /auth/complete-signup — step 3, returns tokens. Production requires
+ * `displayName` (1-80 chars); extra fields (confirmPassword/role) are ignored.
  */
 export type CompleteSignupDto = {
   email: string;
+  displayName: string;
   password: string;
-  confirmPassword: string;
-  role: UserRole;
-  biometricsEnabled?: boolean;
 };
 
 /** POST /auth/signin — password sign-in (identifier field is `email`). */
@@ -65,16 +69,24 @@ export type ActionResult = { ok: true; next?: string } | { ok: false; error: str
 // are kobo (100 kobo = ₦1); render via formatNaira().
 // ---------------------------------------------------------------------------
 
-export type GadaringCategory = "CONCERT" | "CONFERENCE" | "PARTY" | "MEETING" | "VOLUNTEERING" | "OTHER";
+// Production returns open category strings. The `(string & {})` member keeps
+// autocomplete for the known values while still accepting any unknown string.
+export type GadaringCategory =
+  | "MUSIC" | "TECH" | "COMMUNITY" | "PARTY" | "SPORT"
+  | "ARTS" | "FOOD" | "BUSINESS" | "EDUCATION" | "FAITH"
+  | "OTHER"
+  | (string & {});
 export type GadaringVisibility = "PUBLIC" | "PRIVATE";
-export type GadaringStatus = "DRAFT" | "UPCOMING" | "ONGOING" | "PAST" | "CANCELLED";
+export type GadaringStatus = "DRAFT" | "PUBLISHED" | "ONGOING" | "CANCELLED" | "COMPLETED";
 export type GadaringAdminStatus = "PENDING" | "APPROVED" | "DECLINED";
 export type TicketKind = "FREE" | "PAID";
 export type TicketType = "SINGLE" | "GROUP" | "VVIP" | "VIP" | "STANDARD" | "GENERAL" | "TABLE" | "FREE";
 export type PingPointType = "MAIN" | "VENDOR" | "VOLUNTEER_DUTY";
 
+// The exact backend category enum (POST /events validates against these).
 export const GADARING_CATEGORIES: GadaringCategory[] = [
-  "CONCERT", "CONFERENCE", "PARTY", "MEETING", "VOLUNTEERING", "OTHER",
+  "MUSIC", "TECH", "COMMUNITY", "PARTY", "SPORT",
+  "ARTS", "FOOD", "BUSINESS", "EDUCATION", "FAITH", "OTHER",
 ];
 
 export type Assignee = { id: string; name: string; role: string; userId?: string };
@@ -120,18 +132,23 @@ export type Gadaring = {
   visibility: GadaringVisibility;
   status: GadaringStatus;
   adminStatus: GadaringAdminStatus;
-  startDateTime: string;
-  endDateTime: string;
-  address: string;
+  startDate: string;
+  endDate: string;
+  venue: string;
+  city: string | null;
   latitude?: number;
   longitude?: number;
-  maxParticipants?: number;
+  distance?: number; // km from the requester; present only when lat/lng are passed to /events
+  maxAttendees?: number | null;
   dressCode?: string;
-  fyis?: string;
+  additionalInfo?: string | null; // was `fyis` on the old shape
   bannerKey?: string;
+  ticketsSold: number;
+  checkedInCount: number;
+  lowestPriceKobo: number;
+  isFree: boolean; // source of truth for free/paid (replaces the old `ticketKind`)
   shareLink?: string;
-  ticketKind: TicketKind;
-  volunteerEnabled?: boolean;
+  volunteerConfig?: VolunteerConfig | null; // embedded; presence of roles ⇒ recruiting
   reminderTime?: string;
   convener?: { id: string; displayName?: string; email?: string; photoKey?: string };
   tickets?: TicketTier[];
@@ -172,14 +189,14 @@ export type CreateGadaringDto = {
   name: string;
   category: GadaringCategory;
   visibility: GadaringVisibility;
-  startDateTime: string; // ISO 8601
-  endDateTime: string;   // ISO 8601
-  address: string;
+  startDate: string; // ISO 8601
+  endDate: string;   // ISO 8601
+  venue: string;
   ticketKind: TicketKind;
   description?: string;
   latitude?: number;
   longitude?: number;
-  maxParticipants?: number;
+  maxAttendees?: number;
   dressCode?: string;
   fyis?: string;
   bannerKey?: string;
@@ -187,7 +204,10 @@ export type CreateGadaringDto = {
   reminderTime?: string;
 };
 
-export type UpdateGadaringDto = Partial<CreateGadaringDto>;
+// bannerKey accepts null on update to clear an existing banner.
+export type UpdateGadaringDto = Partial<Omit<CreateGadaringDto, "bannerKey">> & {
+  bannerKey?: string | null;
+};
 
 export type CreateTicketDto = {
   type: TicketType;
@@ -230,7 +250,16 @@ export type PurchaseTicketBodyDto = { quantity: number; holderName?: string; pro
 export type Purchase = {
   id: string;
   ticketTier?: TicketTier;
-  gadaring?: Gadaring;
+  // Lean event subset the API embeds on a purchase (field is `event`, NOT a full Gadaring).
+  event?: {
+    id: string;
+    name: string;
+    venue: string;
+    startDate: string;
+    endDate: string;
+    category: string;
+    bannerKey: string | null;
+  };
   holderName?: string;
   quantity: number;
   totalKobo: number;
@@ -239,8 +268,8 @@ export type Purchase = {
   qrCode?: string;
   qrToken?: string;
   status?: PurchaseStatus;
-  checkedIn: boolean;
-  checkedInAt?: string;
+  // API returns a nullable timestamp, not a boolean — null means not checked in.
+  checkedInAt: string | null;
   createdAt: string;
 };
 
@@ -292,7 +321,7 @@ export type VolunteerApplication = {
   ageRange?: string;
   gender?: string;
   experienceLevel?: string;
-  gadaring?: Pick<Gadaring, "id" | "name" | "bannerKey" | "startDateTime" | "address">;
+  gadaring?: Pick<Gadaring, "id" | "name" | "bannerKey" | "startDate" | "venue">;
   volunteerRole?: Pick<VolunteerRole, "id" | "roleName">;
   applicant?: UserRef;
   createdAt: string;
@@ -330,13 +359,27 @@ export type CircleMember = {
   joinedAt: string;
 };
 
+/**
+ * Compact last-message preview embedded in circle & DM thread list responses.
+ * Mirrors the backend's `mapMessage()` output — it is an OBJECT, not a string.
+ * The timestamp lives here as `createdAt` (there is no top-level `lastMessageAt`).
+ */
+export type MessagePreview = {
+  id: string;
+  senderId: string;
+  sender?: UserRef;
+  content: string | null;
+  type: "TEXT" | "IMAGE" | "POLL" | "SYSTEM";
+  mediaKey: string | null;
+  createdAt: string;
+};
+
 export type Circle = {
   id: string;
   name: string;
   photoKey?: string;
   memberCount?: number;
-  lastMessage?: string;
-  lastMessageAt?: string;
+  lastMessage?: MessagePreview | null;
   unreadCount?: number;
   members?: CircleMember[];
   membersCanSend?: boolean;
@@ -373,8 +416,7 @@ export type ChatMessage = {
 export type DmThread = {
   id: string;
   participant?: UserRef;
-  lastMessage?: string;
-  lastMessageAt?: string;
+  lastMessage?: MessagePreview | null;
   unreadCount?: number;
 };
 
@@ -402,12 +444,17 @@ export type ThemePref = "light" | "dark" | "system";
 /** PATCH /users/me. Web never surfaces biometricsEnabled (mobile-only). */
 export type UpdateProfileDto = {
   displayName?: string;
-  photoKey?: string;
+  photoKey?: string | null; // null clears the avatar
+
   interests?: string[];
   language?: string; // BCP 47
   theme?: ThemePref;
   biometricsEnabled?: boolean;
 };
+
+/** POST /users/me/convener/verify — NIN (11 digits) + DOB unlocks `canConvene`. */
+export type VerifyConvenerDto = { nin: string; dateOfBirth: string };
+export type VerifyConvenerResult = { canConvene: boolean; message: string };
 
 export type IceContact = { id: string; name: string; phoneNumber: string; email?: string };
 export type CreateIceContactDto = { name: string; phoneNumber: string; email?: string };

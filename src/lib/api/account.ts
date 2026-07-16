@@ -4,6 +4,7 @@ import { getTokens } from "@/lib/auth/session";
 import type {
   CurrentUser, UpdateProfileDto, IceContact, CreateIceContactDto,
   VolunteerProfile, UpdateVolunteerProfileDto, PrivacySettings, UpdatePrivacyDto,
+  VerifyConvenerDto, VerifyConvenerResult,
 } from "@/lib/api/types";
 
 async function token() {
@@ -30,6 +31,12 @@ export async function updateProfile(dto: UpdateProfileDto): Promise<CurrentUser>
 
 export async function deleteAccount(): Promise<void> {
   await apiFetch(`/users/me`, { method: "DELETE", token: await token() });
+}
+
+// Verify identity (NIN + date of birth) to unlock the convener capability.
+// On success the backend flips `canConvene` (and `ninVerified`) to true.
+export async function verifyConvener(dto: VerifyConvenerDto): Promise<VerifyConvenerResult> {
+  return apiFetch<VerifyConvenerResult>(`/users/me/convener/verify`, { method: "POST", body: dto, token: await token() });
 }
 
 // ── ICE contacts (max 3, enforced server-side) ──────────────────────────────

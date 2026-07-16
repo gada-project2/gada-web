@@ -17,9 +17,9 @@ export const metadata: Metadata = { title: "Manage events" };
 
 const GROUPS: { status: GadaringStatus; label: string }[] = [
   { status: "DRAFT", label: "Drafts" },
-  { status: "UPCOMING", label: "Upcoming" },
+  { status: "PUBLISHED", label: "Published" },
   { status: "ONGOING", label: "Ongoing" },
-  { status: "PAST", label: "Past" },
+  { status: "COMPLETED", label: "Completed" },
   { status: "CANCELLED", label: "Cancelled" },
 ];
 
@@ -28,9 +28,9 @@ function statusPill(g: Gadaring) {
   switch (g.status) {
     case "DRAFT": return <Pill tone="neutral">Draft</Pill>;
     case "ONGOING": return <Pill tone="coral">Live</Pill>;
-    case "UPCOMING": return <Pill tone="brand">Upcoming</Pill>;
+    case "PUBLISHED": return <Pill tone="brand">Published</Pill>;
     case "CANCELLED": return <Pill tone="coral">Cancelled</Pill>;
-    case "PAST": return <Pill tone="neutral">Past</Pill>;
+    case "COMPLETED": return <Pill tone="neutral">Completed</Pill>;
     default: return <Pill tone="neutral">{g.status}</Pill>;
   }
 }
@@ -48,9 +48,6 @@ export default async function ManagePage() {
   if (!canConvene(user)) return <HostingNotEnabled />;
 
   const all = await listMyGadarings({ perPage: 100 });
-
-  // TEMPORARY diagnostic — remove once the user confirms /manage shows their events.
-  console.warn("[diag] canConvene=", canConvene(user), " role=", user.role, " myGadarings=", all.length);
 
   return (
     <div className="space-y-8">
@@ -82,7 +79,7 @@ export default async function ManagePage() {
                     <Card className="flex items-center gap-3 p-4 transition-colors hover:border-hairline-strong">
                       <div className="min-w-0 flex-1">
                         <h3 className="line-clamp-1 font-semibold text-ink">{g.name}</h3>
-                        <p className="text-xs text-muted">{formatEventDateShort(g.startDateTime)}</p>
+                        <p className="text-xs text-muted">{formatEventDateShort(g.startDate)}</p>
                         {g.status === "DRAFT" && (
                           <p className="mt-1 text-xs text-invited-ink">Not published yet — submit for review to go live</p>
                         )}

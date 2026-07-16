@@ -1,15 +1,36 @@
 "use client";
+import { useEffect } from "react";
 import { TriangleAlert } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 
-export default function CirclesError({ reset }: { error: Error; reset: () => void }) {
+export default function CirclesError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  // Surface the real error — a swallowed render crash cost real diagnostic
+  // time twice. Always log; show the detail inline in development.
+  useEffect(() => {
+    console.error("[CirclesError]", error);
+  }, [error]);
+
   return (
-    <EmptyState
-      icon={TriangleAlert}
-      title="Couldn't load circles"
-      description="Something went wrong. Please try again."
-      action={<Button variant="secondary" size="sm" onClick={reset}>Try again</Button>}
-    />
+    <div className="space-y-4">
+      <EmptyState
+        icon={TriangleAlert}
+        title="Couldn't load circles"
+        description="Something went wrong. Please try again."
+        action={<Button variant="secondary" size="sm" onClick={reset}>Try again</Button>}
+      />
+      {process.env.NODE_ENV === "development" && (
+        <pre className="mx-auto max-w-lg overflow-auto rounded-[12px] bg-coral-tint p-3 text-left text-xs text-coral-ink">
+          {error.message}
+          {error.stack ? `\n\n${error.stack}` : ""}
+        </pre>
+      )}
+    </div>
   );
 }

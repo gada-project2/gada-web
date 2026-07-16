@@ -10,8 +10,17 @@ export type EmailValues = z.infer<typeof emailSchema>;
 export const otpSchema = z.object({ otp });
 export type OtpValues = z.infer<typeof otpSchema>;
 
+// POST /auth/verify-otp — the API field is `code` (min 6 chars).
+const code = z.string().min(6, "Enter the 6-digit code").max(6, "Enter the 6-digit code");
+export const verifyOtpSchema = z.object({ code });
+export type VerifyOtpValues = z.infer<typeof verifyOtpSchema>;
+
 export const passwordSchema = z
-  .object({ password: newPassword, confirmPassword: z.string().min(1, "Confirm your password") })
+  .object({
+    displayName: z.string().min(1, "Enter your name").max(80, "Keep it under 80 characters"),
+    password: newPassword,
+    confirmPassword: z.string().min(1, "Confirm your password"),
+  })
   .refine((d) => d.password === d.confirmPassword, { message: "Passwords don't match", path: ["confirmPassword"] });
 export type PasswordValues = z.infer<typeof passwordSchema>;
 

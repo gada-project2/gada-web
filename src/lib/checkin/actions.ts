@@ -19,7 +19,7 @@ async function token() {
 function attendeeOf(p: Purchase | undefined): { name: string; tier: string } | undefined {
   if (!p) return undefined;
   return {
-    name: p.holderName?.trim() || p.gadaring?.convener?.displayName || "Attendee",
+    name: p.holderName?.trim() || "Attendee",
     tier: p.ticketTier?.name ?? "Ticket",
   };
 }
@@ -51,7 +51,7 @@ export async function checkInByQr(gadaringId: string, qrToken: string): Promise<
   const trimmed = qrToken.trim();
   if (!trimmed) return { ok: false, status: "invalid", message: "Empty QR code" };
   try {
-    const p = await apiFetch<Purchase>(`/gadarings/${enc(gadaringId)}/checkin/qr`, {
+    const p = await apiFetch<Purchase>(`/events/${enc(gadaringId)}/checkin/qr`, {
       method: "POST",
       body: { qrToken: trimmed },
       token: await token(),
@@ -67,7 +67,7 @@ export async function checkInByPurchaseId(gadaringId: string, purchaseId: string
   const trimmed = purchaseId.trim();
   if (!trimmed) return { ok: false, status: "invalid", message: "Enter a purchase ID" };
   try {
-    const p = await apiFetch<Purchase>(`/gadarings/${enc(gadaringId)}/checkin`, {
+    const p = await apiFetch<Purchase>(`/events/${enc(gadaringId)}/checkin`, {
       method: "POST",
       body: { purchaseId: trimmed },
       token: await token(),

@@ -26,7 +26,7 @@ export async function getCircleMessages(circleId: string): Promise<ChatMessage[]
 }
 
 export async function getGadaringChat(gadaringId: string): Promise<ChatMessage[]> {
-  return asArray<ChatMessage>(await apiFetch<unknown>(`/gadarings/${enc(gadaringId)}/chat`, { token: await token() }));
+  return asArray<ChatMessage>(await apiFetch<unknown>(`/events/${enc(gadaringId)}/chat`, { token: await token() }));
 }
 
 export async function getDirectThreads(): Promise<DmThread[]> {
@@ -43,7 +43,7 @@ export async function createCirclePoll(circleId: string, dto: CreatePollDto): Pr
 }
 
 export async function createGadaringPoll(gadaringId: string, dto: CreatePollDto): Promise<Poll> {
-  return apiFetch<Poll>(`/gadarings/${enc(gadaringId)}/chat/polls`, { method: "POST", body: dto, token: await token() });
+  return apiFetch<Poll>(`/events/${enc(gadaringId)}/chat/polls`, { method: "POST", body: dto, token: await token() });
 }
 
 export async function respondToPoll(pollId: string, selectedOptions: string[]): Promise<void> {

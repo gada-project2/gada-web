@@ -29,7 +29,7 @@ function asArray<T>(data: unknown): T[] {
 // `data` (array) with pagination in a top-level `meta` ({ page, perPage, total,
 // totalPages }), which is exactly what apiList() unwraps.
 export async function listGadarings(filters: GadaringFilters = {}): Promise<Paginated<Gadaring>> {
-  const { items, meta } = await apiList<Gadaring>(`/gadarings${qs(filters)}`);
+  const { items, meta } = await apiList<Gadaring>(`/events${qs(filters)}`);
   return {
     items,
     total: meta?.total ?? items.length,
@@ -39,17 +39,17 @@ export async function listGadarings(filters: GadaringFilters = {}): Promise<Pagi
 }
 
 export async function getTrending(filters: GadaringFilters = {}): Promise<Gadaring[]> {
-  return asArray<Gadaring>(await apiFetch<unknown>(`/gadarings/trending${qs(filters)}`));
+  return asArray<Gadaring>(await apiFetch<unknown>(`/events/trending${qs(filters)}`));
 }
 
 export async function getSponsored(filters: GadaringFilters = {}): Promise<Gadaring[]> {
-  return asArray<Gadaring>(await apiFetch<unknown>(`/gadarings/sponsored${qs(filters)}`));
+  return asArray<Gadaring>(await apiFetch<unknown>(`/events/sponsored${qs(filters)}`));
 }
 
 /** Returns null on 403/404 (missing or private) so callers can notFound(). */
 export async function getGadaring(id: string): Promise<Gadaring | null> {
   try {
-    return await apiFetch<Gadaring>(`/gadarings/${id}`);
+    return await apiFetch<Gadaring>(`/events/${id}`);
   } catch (err) {
     if (err instanceof ApiError && (err.status === 404 || err.status === 403)) return null;
     throw err;
@@ -60,7 +60,7 @@ export async function getGadaring(id: string): Promise<Gadaring | null> {
 // page still renders with empty states.
 export async function getTickets(id: string): Promise<TicketTier[]> {
   try {
-    return asArray<TicketTier>(await apiFetch<unknown>(`/gadarings/${id}/tickets`));
+    return asArray<TicketTier>(await apiFetch<unknown>(`/events/${id}/tickets`));
   } catch {
     return [];
   }
@@ -68,7 +68,7 @@ export async function getTickets(id: string): Promise<TicketTier[]> {
 
 export async function getVolunteerConfig(id: string): Promise<VolunteerRole[]> {
   try {
-    const data = await apiFetch<unknown>(`/gadarings/${id}/volunteer-config`);
+    const data = await apiFetch<unknown>(`/events/${id}/volunteer-config`);
     if (data && typeof data === "object" && Array.isArray((data as { roles?: unknown }).roles)) {
       return (data as { roles: VolunteerRole[] }).roles;
     }
@@ -80,7 +80,7 @@ export async function getVolunteerConfig(id: string): Promise<VolunteerRole[]> {
 
 export async function getPingPoints(id: string): Promise<PingPoint[]> {
   try {
-    return asArray<PingPoint>(await apiFetch<unknown>(`/gadarings/${id}/ping-points`));
+    return asArray<PingPoint>(await apiFetch<unknown>(`/events/${id}/ping-points`));
   } catch {
     return [];
   }
@@ -88,7 +88,7 @@ export async function getPingPoints(id: string): Promise<PingPoint[]> {
 
 export async function getAssignees(id: string): Promise<Assignee[]> {
   try {
-    return asArray<Assignee>(await apiFetch<unknown>(`/gadarings/${id}/assignees`));
+    return asArray<Assignee>(await apiFetch<unknown>(`/events/${id}/assignees`));
   } catch {
     return [];
   }

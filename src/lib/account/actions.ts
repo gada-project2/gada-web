@@ -5,7 +5,7 @@ import { ApiError } from "@/lib/api/client";
 import { clearSession } from "@/lib/auth/session";
 import {
   updateProfile, addIceContact, removeIceContact,
-  upsertVolunteerProfile, updatePrivacy, deleteAccount,
+  upsertVolunteerProfile, updatePrivacy, deleteAccount, verifyConvener,
 } from "@/lib/api/account";
 import type {
   UpdateProfileDto, CreateIceContactDto, UpdateVolunteerProfileDto, UpdatePrivacyDto,
@@ -28,6 +28,25 @@ export async function updateProfileAction(dto: UpdateProfileDto): Promise<Result
     revalidatePath("/profile");
     return { ok: true };
   } catch (err) { return fail(err); }
+}
+
+// Unlock hosting: NIN + DOB → backend flips `canConvene`. Revalidate the layout
+// so the user/capabilities (Host button, gated pages) refresh everywhere.
+export async function verifyConvenerAction(nin: string, dateOfBirth: string): Promise<Result> {
+  try {
+    await verifyConvener({ nin, dateOfBirth });
+    revalidatePath("/create");
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof ApiError) {
+      if (err.code === "NIN_ALREADY_REGISTERED" || err.status === 409) {
+        return { ok: false, error: "This NIN is already registered to another account." };
+      }
+      return { ok: false, error: err.message };
+    }
+    return { ok: false, error: "Verification failed. Please check your details." };
+  }
 }
 
 export async function addIceContactAction(dto: CreateIceContactDto): Promise<Result> {

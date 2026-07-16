@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 const AT = "gada_at"; const RT = "gada_rt";
-const isProd = process.env.NODE_ENV === "production";
+// secure:true ONLY when actually served over HTTPS (mirrors session.ts).
+const isProd = process.env.NODE_ENV === "production" &&
+  process.env.NEXT_PUBLIC_APP_URL?.startsWith("https");
 const cookieBase = { httpOnly: true, secure: isProd, sameSite: "lax" as const, path: "/" };
 const PROTECTED = ["/discover","/events","/tickets","/payments","/create","/manage","/circles","/messages","/volunteering","/notifications","/profile","/settings"];
 export async function proxy(request: NextRequest) {
@@ -20,8 +22,8 @@ export async function proxy(request: NextRequest) {
     const { data } = (await res.json()) as { data: { accessToken: string; refreshToken: string } };
     request.cookies.set(AT, data.accessToken);
     const out = NextResponse.next({ request });
-    out.cookies.set(AT, data.accessToken, { ...cookieBase, maxAge: 60 * 14 });
-    out.cookies.set(RT, data.refreshToken, { ...cookieBase, maxAge: 60 * 60 * 24 * 30 });
+    out.cookies.set(AT, data.accessToken, { ...cookieBase, maxAge: 900 });
+    out.cookies.set(RT, data.refreshToken, { ...cookieBase, maxAge: 30 * 24 * 60 * 60 });
     return out;
   } catch {
     const r = NextResponse.redirect(new URL("/signin", request.url));

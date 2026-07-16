@@ -57,7 +57,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const byDay = new Map<string, Gadaring[]>();
   const rels = new Map<string, Rel>();
   for (const g of events) {
-    const k = keyOf(new Date(g.startDateTime));
+    const k = keyOf(new Date(g.startDate));
     (byDay.get(k) ?? byDay.set(k, []).get(k)!).push(g);
     rels.set(g.id, relOf(g.id, ticketSet, volunteerSet));
   }

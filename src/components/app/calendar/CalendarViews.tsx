@@ -22,7 +22,7 @@ function EventChip({ event, rel, withTime }: { event: Gadaring; rel: Rel; withTi
       )}
     >
       <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", s.dot)} aria-hidden />
-      {withTime && <span className="shrink-0 tabular-nums text-muted">{eventTime(event.startDateTime)}</span>}
+      {withTime && <span className="shrink-0 tabular-nums text-muted">{eventTime(event.startDate)}</span>}
       <span className="min-w-0 flex-1 truncate font-medium">{event.name}</span>
     </Link>
   );
@@ -152,11 +152,11 @@ export function DayView({ day, events, rels }: { day: Ymd; events: Gadaring[]; r
             return (
               <li key={e.id}>
                 <Link href={`/events/${e.id}`} className="flex items-center gap-3 px-4 py-3 outline-none transition-colors hover:bg-page/60 focus-visible:bg-page/60">
-                  <span className="w-16 shrink-0 text-sm font-medium tabular-nums text-muted">{eventTime(e.startDateTime)}</span>
+                  <span className="w-16 shrink-0 text-sm font-medium tabular-nums text-muted">{eventTime(e.startDate)}</span>
                   <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", s.dot)} aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-ink">{e.name}</span>
-                    <span className="block truncate text-xs text-muted">{e.address}</span>
+                    <span className="block truncate text-xs text-muted">{e.venue}</span>
                   </span>
                 </Link>
               </li>

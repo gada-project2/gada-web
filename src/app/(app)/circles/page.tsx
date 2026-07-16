@@ -36,8 +36,11 @@ export default async function CirclesPage() {
                 <div className="min-w-0 flex-1">
                   <h3 className="line-clamp-1 font-semibold text-ink">{c.name}</h3>
                   <p className="line-clamp-1 text-sm text-muted">
-                    {c.lastMessage ?? `${c.memberCount ?? 0} members`}
-                    {c.lastMessageAt ? ` · ${formatEventDateShort(c.lastMessageAt)}` : ""}
+                    {c.lastMessage?.content
+                      ?? (c.lastMessage?.type === "IMAGE" ? "📷 Photo" : null)
+                      ?? (c.lastMessage?.type === "POLL" ? "📊 Poll" : null)
+                      ?? `${c.memberCount ?? 0} members`}
+                    {c.lastMessage?.createdAt ? ` · ${formatEventDateShort(c.lastMessage.createdAt)}` : ""}
                   </p>
                 </div>
                 <ChevronRight className="h-5 w-5 shrink-0 text-faint" aria-hidden />

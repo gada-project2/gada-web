@@ -1,8 +1,12 @@
+"use client";
 import { QrCode } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import type { Purchase } from "@/lib/api/types";
 
-// Render whatever QR the API returns — we never generate our own.
-// Prefer an image URL / data-URI; fall back to showing the signed token text.
+// Render the ticket's check-in QR. If the API returns a ready-made QR image
+// (URL / data-URI) we show that; otherwise we encode the signed token into a
+// scannable QR ourselves. The raw token is never shown by default — only
+// encoded into the image — but is available behind a collapsed "Show code".
 export function TicketQr({ purchase }: { purchase: Purchase }) {
   const src = purchase.qrCodeUrl || purchase.qrCode;
   const isImage = !!src && (src.startsWith("http") || src.startsWith("data:"));
@@ -21,9 +25,16 @@ export function TicketQr({ purchase }: { purchase: Purchase }) {
   if (token) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-lg border border-hairline bg-surface p-6 text-center">
-        <QrCode className="h-10 w-10 text-muted" aria-hidden />
-        <p className="break-all rounded-[8px] bg-page px-3 py-2 font-mono text-xs text-ink">{token}</p>
+        <div className="flex justify-center rounded-lg bg-white p-4">
+          <QRCodeSVG value={token} size={200} level="M" marginSize={4} aria-label="Your ticket QR code" />
+        </div>
         <p className="text-sm text-muted">Show this at the gate to check in.</p>
+        <details className="w-full">
+          <summary className="cursor-pointer list-none text-xs font-medium text-faint outline-none hover:text-muted focus-visible:ring-2 focus-visible:ring-brand/40 rounded">
+            Show code
+          </summary>
+          <p className="mt-2 break-all rounded-sm bg-page px-3 py-2 font-mono text-xs text-ink">{token}</p>
+        </details>
       </div>
     );
   }

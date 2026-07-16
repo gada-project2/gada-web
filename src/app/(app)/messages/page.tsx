@@ -39,8 +39,11 @@ export default async function MessagesPage() {
                     <div className="min-w-0 flex-1">
                       <h3 className="line-clamp-1 font-semibold text-ink">{name}</h3>
                       <p className="line-clamp-1 text-sm text-muted">
-                        {t.lastMessage ?? "No messages yet"}
-                        {t.lastMessageAt ? ` · ${formatEventDateShort(t.lastMessageAt)}` : ""}
+                        {t.lastMessage?.content
+                          ?? (t.lastMessage?.type === "IMAGE" ? "📷 Photo" : null)
+                          ?? (t.lastMessage?.type === "POLL" ? "📊 Poll" : null)
+                          ?? "No messages yet"}
+                        {t.lastMessage?.createdAt ? ` · ${formatEventDateShort(t.lastMessage.createdAt)}` : ""}
                       </p>
                     </div>
                     <ChevronRight className="h-5 w-5 shrink-0 text-faint" aria-hidden />
@@ -67,7 +70,12 @@ export default async function MessagesPage() {
                   <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-brand-ink">{c.name.charAt(0).toUpperCase()}</div>
                   <div className="min-w-0 flex-1">
                     <h3 className="line-clamp-1 font-semibold text-ink">{c.name}</h3>
-                    <p className="line-clamp-1 text-sm text-muted">{c.lastMessage ?? `${c.memberCount ?? 0} members`}</p>
+                    <p className="line-clamp-1 text-sm text-muted">
+                      {c.lastMessage?.content
+                        ?? (c.lastMessage?.type === "IMAGE" ? "📷 Photo" : null)
+                        ?? (c.lastMessage?.type === "POLL" ? "📊 Poll" : null)
+                        ?? `${c.memberCount ?? 0} members`}
+                    </p>
                   </div>
                   <ChevronRight className="h-5 w-5 shrink-0 text-faint" aria-hidden />
                 </Card>

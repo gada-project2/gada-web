@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { canConvene } from "@/lib/auth/capabilities";
-import { getGadaring } from "@/lib/api/gadarings";
+import { getMyGadaring } from "@/lib/api/manage";
 import { getVolunteerConfig, listApplications } from "@/lib/api/volunteers";
 import { HostingNotEnabled } from "@/components/app/HostingNotEnabled";
 import { VolunteerRoleManager } from "@/components/app/manage/VolunteerRoleManager";
@@ -18,7 +18,7 @@ export default async function ManageVolunteersPage({ params }: { params: Promise
   if (!canConvene(user)) return <HostingNotEnabled />;
 
   const { id } = await params;
-  const gadaring = await getGadaring(id);
+  const gadaring = await getMyGadaring(id);
   if (!gadaring) notFound();
 
   const [config, applications] = await Promise.all([

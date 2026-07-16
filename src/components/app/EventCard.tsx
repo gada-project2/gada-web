@@ -12,26 +12,39 @@ function minPriceKobo(g: Gadaring): number | null {
 }
 
 function priceLabel(g: Gadaring): string {
-  if (g.ticketKind === "FREE") return "Free";
+  if (g.isFree) return "Free";
   const min = minPriceKobo(g);
   if (min === null) return "Paid";
   if (min === 0) return "Free";
   return `From ${formatNaira(min)}`;
 }
 
-export function EventCard({ gadaring }: { gadaring: Gadaring }) {
+// Distance from the requester (km), present only when /events was queried with
+// lat/lng. Rendered next to the venue.
+function distanceLabel(g: Gadaring): string | null {
+  if (typeof g.distance !== "number") return null;
+  return g.distance < 1 ? "<1 km away" : `${Math.round(g.distance)} km away`;
+}
+
+export function EventCard({ gadaring, bannerUrl }: { gadaring: Gadaring; bannerUrl?: string | null }) {
   const style = categoryStyle(gadaring.category);
   const Icon = style.icon;
   const isLive = gadaring.status === "ONGOING";
   const going = gadaring.goingCount ?? gadaring.attendeeCount;
+  const distance = distanceLabel(gadaring);
 
   return (
     <Link
       href={`/events/${gadaring.id}`}
       className="group block overflow-hidden rounded-lg border border-hairline bg-surface outline-none transition-colors hover:border-hairline-strong focus-visible:ring-2 focus-visible:ring-brand/40"
     >
-      <div className={cn("relative grid h-32 place-items-center", style.bg)}>
-        <Icon className={cn("h-10 w-10", style.fg)} aria-hidden />
+      <div className={cn("relative grid h-32 place-items-center overflow-hidden", style.bg)}>
+        {bannerUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- matches ImageUpload; signed R2 URLs aren't in next/image remotePatterns
+          <img src={bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <Icon className={cn("h-10 w-10", style.fg)} aria-hidden />
+        )}
         <span className="absolute left-3 top-3">
           {isLive ? <Pill tone="coral">Live now</Pill> : <Pill tone="neutral">{style.label}</Pill>}
         </span>
@@ -44,11 +57,11 @@ export function EventCard({ gadaring }: { gadaring: Gadaring }) {
         <h3 className="line-clamp-1 font-semibold text-ink">{gadaring.name}</h3>
         <div className="flex items-center gap-1.5 text-sm text-muted">
           <CalendarDays className="h-4 w-4 shrink-0" aria-hidden />
-          <span className="line-clamp-1">{formatEventDateShort(gadaring.startDateTime)}</span>
+          <span className="line-clamp-1">{formatEventDateShort(gadaring.startDate)}</span>
         </div>
         <div className="flex items-center gap-1.5 text-sm text-muted">
           <MapPin className="h-4 w-4 shrink-0" aria-hidden />
-          <span className="line-clamp-1">{gadaring.address}</span>
+          <span className="line-clamp-1">{gadaring.venue}{distance ? ` · ${distance}` : ""}</span>
         </div>
         {typeof going === "number" && (
           <div className="flex items-center gap-1.5 text-sm text-muted">

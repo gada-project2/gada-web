@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ScanLine } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { canConvene } from "@/lib/auth/capabilities";
-import { getGadaring } from "@/lib/api/gadarings";
-import { listAssignees } from "@/lib/api/manage";
+import { getMyGadaring, listAssignees } from "@/lib/api/manage";
 import { HostingNotEnabled } from "@/components/app/HostingNotEnabled";
 import { Scanner } from "@/components/checkin/Scanner";
 
@@ -17,7 +16,7 @@ export default async function CheckinPage({ params }: { params: Promise<{ id: st
   if (!canConvene(user)) return <HostingNotEnabled />;
 
   const { id } = await params;
-  const [gadaring, assignees] = await Promise.all([getGadaring(id), listAssignees(id)]);
+  const [gadaring, assignees] = await Promise.all([getMyGadaring(id), listAssignees(id)]);
   if (!gadaring) notFound();
 
   return (

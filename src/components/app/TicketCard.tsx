@@ -7,7 +7,7 @@ import { categoryStyle } from "./category";
 import { cn, formatEventDateShort } from "@/lib/utils";
 
 export function statusPill(p: Purchase) {
-  if (p.checkedIn) return <Pill tone="brand">Checked in</Pill>;
+  if (p.checkedInAt !== null) return <Pill tone="brand">Checked in</Pill>;
   switch (p.status) {
     case "CANCELLED": return <Pill tone="coral">Cancelled</Pill>;
     case "USED": return <Pill tone="neutral">Used</Pill>;
@@ -17,7 +17,7 @@ export function statusPill(p: Purchase) {
 }
 
 export function TicketCard({ purchase }: { purchase: Purchase }) {
-  const g = purchase.gadaring;
+  const g = purchase.event;
   const style = g ? categoryStyle(g.category) : null;
   const Icon = style?.icon ?? QrCode;
 
@@ -36,9 +36,9 @@ export function TicketCard({ purchase }: { purchase: Purchase }) {
             {purchase.ticketTier?.name ?? "Ticket"}
             {purchase.quantity > 1 ? ` · ×${purchase.quantity}` : ""}
           </p>
-          {g?.startDateTime && (
+          {g?.startDate && (
             <p className="mt-0.5 flex items-center gap-1.5 text-xs text-faint">
-              <CalendarDays className="h-3.5 w-3.5" aria-hidden /> {formatEventDateShort(g.startDateTime)}
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden /> {formatEventDateShort(g.startDate)}
             </p>
           )}
         </div>

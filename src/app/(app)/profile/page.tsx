@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Settings, Bell, ChevronRight, HeartHandshake, Store, ShieldAlert } from "lucide-react";
-import { getMe } from "@/lib/api/account";
+import { Settings, Bell, ChevronRight, HeartHandshake, Store, ShieldAlert, ShieldCheck } from "lucide-react";
+import { requireUser } from "@/lib/auth/session";
+import { canConvene } from "@/lib/auth/capabilities";
 import { presignDownload } from "@/lib/api/storage";
 import { Card } from "@/components/ui/Card";
 import { ProfileForm } from "./profile-form";
@@ -18,7 +19,9 @@ const LINKS = [
 ];
 
 export default async function ProfilePage() {
-  const user = await getMe();
+  // /auth/me is the source of truth (there is no GET /users/me on the API).
+  // Reuses the same fetch the (app) layout already made via requireUser().
+  const user = await requireUser();
 
   // Stored avatars are private R2 objects — resolve the key to a signed URL for rendering.
   let initialPhotoUrl: string | null = null;
@@ -36,6 +39,19 @@ export default async function ProfilePage() {
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Profile</h1>
         <p className="text-sm text-muted">Manage your account and preferences.</p>
       </header>
+
+      {!canConvene(user) && (
+        <Link href="/create" className="block rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
+          <div className="flex items-center gap-3 rounded-[12px] bg-brand-tint px-4 py-3">
+            <ShieldCheck className="h-5 w-5 shrink-0 text-brand-ink" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-brand-ink">Want to host events?</p>
+              <p className="text-sm text-brand-ink/80">Verify your identity to become a convener.</p>
+            </div>
+            <ChevronRight className="h-5 w-5 shrink-0 text-brand-ink" aria-hidden />
+          </div>
+        </Link>
+      )}
 
       <ProfileForm user={user} initialPhotoUrl={initialPhotoUrl} />
 

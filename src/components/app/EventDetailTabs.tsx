@@ -83,9 +83,9 @@ function Overview({ gadaring }: { gadaring: Gadaring }) {
     <div className="space-y-5">
       {gadaring.description && <p className="text-sm leading-relaxed text-muted">{gadaring.description}</p>}
       <Card className="grid gap-4 p-5 sm:grid-cols-2">
-        <Row icon={Calendar} label="Capacity" value={gadaring.maxParticipants ? `${gadaring.maxParticipants.toLocaleString()} max` : "Not specified"} />
+        <Row icon={Calendar} label="Capacity" value={gadaring.maxAttendees ? `${gadaring.maxAttendees.toLocaleString()} max` : "Not specified"} />
         {gadaring.dressCode && <Row icon={Shirt} label="Dress code" value={gadaring.dressCode} />}
-        {gadaring.fyis && <Row icon={ScrollText} label="Good to know" value={gadaring.fyis} />}
+        {gadaring.additionalInfo && <Row icon={ScrollText} label="Good to know" value={gadaring.additionalInfo} />}
       </Card>
       {gadaring.convener && (
         <div className="flex items-center gap-3">
@@ -117,7 +117,7 @@ function Tickets({ gadaring, tickets }: { gadaring: Gadaring; tickets: TicketTie
         </p>
       )}
       {tickets.map((t) => {
-        const free = gadaring.ticketKind === "FREE" || t.priceKobo === 0;
+        const free = gadaring.isFree || t.priceKobo === 0;
         return (
           <Card key={t.id} className="flex items-center justify-between gap-4 p-4">
             <div className="min-w-0">
@@ -174,7 +174,7 @@ function volunteerStatusPill(status: VolunteerApplicationStatus) {
 }
 
 function Volunteers({ gadaring, roles, myVolunteerStatus }: { gadaring: Gadaring; roles: VolunteerRole[]; myVolunteerStatus?: VolunteerApplicationStatus | null }) {
-  if (!gadaring.volunteerEnabled || roles.length === 0) {
+  if (roles.length === 0) {
     return <EmptyState icon={HeartHandshake} title="No volunteer roles" description="This gadaring isn't recruiting volunteers right now." />;
   }
 

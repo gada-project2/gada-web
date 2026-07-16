@@ -1,5 +1,6 @@
 "use server";
 import { presignUpload, presignDownload, deleteFile } from "@/lib/api/storage";
+import { ApiError } from "@/lib/api/client";
 import type { StoragePurpose, PresignUploadResult } from "@/lib/api/types";
 
 /**
@@ -21,8 +22,21 @@ export async function getDownloadUrl(key: string): Promise<string> {
   return downloadUrl;
 }
 
-/** Delete a stored object by key. */
+/**
+ * Delete a stored object by key. Best-effort cleanup: a 404 means the object is
+ * already gone / never existed (e.g. replacing a stale placeholder banner key),
+ * which must not fail the parent action — swallow it. Genuine errors (401/403/500)
+ * still propagate.
+ */
 export async function deleteUpload(key: string): Promise<boolean> {
-  const { deleted } = await deleteFile(key);
-  return deleted;
+  try {
+    const { deleted } = await deleteFile(key);
+    return deleted;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      console.warn("[deleteUpload] key already gone, ignoring:", key);
+      return false;
+    }
+    throw err;
+  }
 }

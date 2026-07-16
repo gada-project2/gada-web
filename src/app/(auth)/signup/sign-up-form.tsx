@@ -1,13 +1,12 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/Button";
 import { Input, FormField, FormError } from "@/components/ui/Input";
 import { OtpResend } from "@/components/auth/otp-resend";
-import { emailSchema, otpSchema, passwordSchema, type EmailValues, type OtpValues, type PasswordValues } from "@/lib/auth/schemas";
+import { emailSchema, verifyOtpSchema, passwordSchema, type EmailValues, type VerifyOtpValues, type PasswordValues } from "@/lib/auth/schemas";
 import { signUp, resendOtp, verifyOtp, completeSignup } from "@/lib/auth/actions";
 
 type Step = "email" | "otp" | "password";
@@ -69,22 +68,22 @@ function EmailStep({ onDone }: { onDone: (email: string) => void }) {
 
 function OtpStep({ email, onVerified }: { email: string; onVerified: () => void }) {
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<OtpValues>({ resolver: zodResolver(otpSchema) });
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<VerifyOtpValues>({ resolver: zodResolver(verifyOtpSchema) });
 
   return (
     <form
       noValidate
       className="space-y-4"
-      onSubmit={handleSubmit(async ({ otp }) => {
+      onSubmit={handleSubmit(async ({ code }) => {
         setFormError(null);
-        const res = await verifyOtp(email, otp);
+        const res = await verifyOtp(email, code, "SIGNUP");
         if (!res.ok) { setFormError(res.error); return; }
         onVerified();
       })}
     >
       <FormError>{formError}</FormError>
-      <FormField label="Verification code" htmlFor="otp" error={errors.otp?.message}>
-        <Input id="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" className="text-center tracking-[0.5em]" autoFocus aria-invalid={!!errors.otp} {...register("otp")} />
+      <FormField label="Verification code" htmlFor="code" error={errors.code?.message}>
+        <Input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" className="text-center tracking-[0.5em]" autoFocus aria-invalid={!!errors.code} {...register("code")} />
       </FormField>
       <Button type="submit" className="w-full" disabled={isSubmitting}>{isSubmitting ? "Verifying…" : "Verify"}</Button>
       <OtpResend onResend={() => resendOtp(email)} />
@@ -93,7 +92,6 @@ function OtpStep({ email, onVerified }: { email: string; onVerified: () => void 
 }
 
 function PasswordStep({ email }: { email: string }) {
-  const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<PasswordValues>({ resolver: zodResolver(passwordSchema) });
 
@@ -101,16 +99,19 @@ function PasswordStep({ email }: { email: string }) {
     <form
       noValidate
       className="space-y-4"
-      onSubmit={handleSubmit(async ({ password }) => {
+      onSubmit={handleSubmit(async ({ displayName, password }) => {
         setFormError(null);
-        const res = await completeSignup(email, password);
-        if (!res.ok) { setFormError(res.error); return; }
-        router.replace(res.next ?? "/discover");
+        // On success the server action sets the cookie and redirects.
+        const res = await completeSignup(email, displayName, password);
+        if (res && !res.ok) setFormError(res.error);
       })}
     >
       <FormError>{formError}</FormError>
+      <FormField label="Your name" htmlFor="displayName" error={errors.displayName?.message}>
+        <Input id="displayName" type="text" autoComplete="name" maxLength={80} placeholder="How should we call you?" autoFocus aria-invalid={!!errors.displayName} {...register("displayName")} />
+      </FormField>
       <FormField label="Password" htmlFor="password" error={errors.password?.message} hint="At least 8 characters.">
-        <Input id="password" type="password" autoComplete="new-password" placeholder="••••••••" autoFocus aria-invalid={!!errors.password} {...register("password")} />
+        <Input id="password" type="password" autoComplete="new-password" placeholder="••••••••" aria-invalid={!!errors.password} {...register("password")} />
       </FormField>
       <FormField label="Confirm password" htmlFor="confirmPassword" error={errors.confirmPassword?.message}>
         <Input id="confirmPassword" type="password" autoComplete="new-password" placeholder="••••••••" aria-invalid={!!errors.confirmPassword} {...register("confirmPassword")} />

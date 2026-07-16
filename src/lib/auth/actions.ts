@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/api/client";
 import { getTokens, setSession, clearSession } from "@/lib/auth/session";
 import { getAuthErrorMessage } from "@/lib/auth/errors";
-import type { ActionResult, TokenPair } from "@/lib/api/types";
+import type { ActionResult, TokenPair, OtpPurpose } from "@/lib/api/types";
 
 const DEFAULT_NEXT = "/discover";
 
@@ -27,38 +27,45 @@ export async function resendOtp(email: string): Promise<ActionResult> {
   }
 }
 
-export async function verifyOtp(email: string, otp: string): Promise<ActionResult> {
+// POST /auth/verify-otp requires { email, code, purpose }. Only the signup flow
+// calls this endpoint, so purpose defaults to "SIGNUP" (passed explicitly by the
+// caller). The passwordless sign-in and reset flows use their own endpoints
+// (/auth/signin-otp, /auth/reset-password), not verify-otp.
+export async function verifyOtp(email: string, code: string, purpose: OtpPurpose = "SIGNUP"): Promise<ActionResult> {
   try {
-    await apiFetch("/auth/verify-otp", { method: "POST", body: { email, otp } });
+    await apiFetch("/auth/verify-otp", { method: "POST", body: { email, code, purpose } });
     return { ok: true };
   } catch (err) {
     return { ok: false, error: getAuthErrorMessage(err) };
   }
 }
 
-// step 3 — sets password and signs the user in. `role` is required by the API;
-// we always default to PARTICIPANT (attend-capable) and never show a role picker.
-export async function completeSignup(email: string, password: string): Promise<ActionResult> {
+// step 3 — sets the display name + password and signs the user in. Production
+// requires displayName (1-80 chars).
+export async function completeSignup(email: string, displayName: string, password: string): Promise<ActionResult> {
   try {
     const tokens = await apiFetch<TokenPair>("/auth/complete-signup", {
       method: "POST",
-      body: { email, password, confirmPassword: password, role: "PARTICIPANT" },
+      body: { email, displayName, password },
     });
     await setSession(tokens);
-    return { ok: true, next: DEFAULT_NEXT };
   } catch (err) {
     return { ok: false, error: getAuthErrorMessage(err) };
   }
+  redirect(DEFAULT_NEXT); // cookie set above, then redirect (see signInPassword)
 }
 
 export async function signInPassword(email: string, password: string): Promise<ActionResult> {
   try {
     const tokens = await apiFetch<TokenPair>("/auth/signin", { method: "POST", body: { email, password } });
     await setSession(tokens);
-    return { ok: true, next: DEFAULT_NEXT };
   } catch (err) {
     return { ok: false, error: getAuthErrorMessage(err) };
   }
+  // Redirect from the server action AFTER the cookie is set, so the browser gets
+  // Set-Cookie + the redirect in one response and follows it WITH the session
+  // cookie. Must be outside try/catch — redirect() throws NEXT_REDIRECT.
+  redirect(DEFAULT_NEXT);
 }
 
 // passwordless sign-in: send code, then verify it for tokens
@@ -71,14 +78,15 @@ export async function sendSignInOtp(email: string): Promise<ActionResult> {
   }
 }
 
-export async function signInOtp(email: string, otp: string): Promise<ActionResult> {
+// POST /auth/signin-otp requires { email, code } (the OTP field is `code`, not `otp`).
+export async function signInOtp(email: string, code: string): Promise<ActionResult> {
   try {
-    const tokens = await apiFetch<TokenPair>("/auth/signin-otp", { method: "POST", body: { email, otp } });
+    const tokens = await apiFetch<TokenPair>("/auth/signin-otp", { method: "POST", body: { email, code } });
     await setSession(tokens);
-    return { ok: true, next: DEFAULT_NEXT };
   } catch (err) {
     return { ok: false, error: getAuthErrorMessage(err) };
   }
+  redirect(DEFAULT_NEXT); // cookie set above, then redirect (see signInPassword)
 }
 
 export async function forgotPassword(email: string): Promise<ActionResult> {

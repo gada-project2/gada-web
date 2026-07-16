@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarX, Flame } from "lucide-react";
 import { listGadarings, getTrending } from "@/lib/api/gadarings";
+import { resolveMediaUrl } from "@/lib/api/storage";
 import type { Gadaring, GadaringFilters, GadaringCategory, TicketKind } from "@/lib/api/types";
 import { GADARING_CATEGORIES } from "@/lib/api/types";
 import { EventCard } from "@/components/app/EventCard";
@@ -8,6 +9,7 @@ import { DiscoverFilters } from "@/components/app/DiscoverFilters";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ButtonLink } from "@/components/ui/Button";
 import { Greeting } from "./greeting";
+import { Locate } from "./locate";
 
 // Reads search params → dynamic. Public reads run server-side (no token).
 export const dynamic = "force-dynamic";
@@ -48,7 +50,7 @@ function buildFilters(sp: SP): GadaringFilters {
 function applyQuery(items: Gadaring[], q?: string): Gadaring[] {
   if (!q) return items;
   const needle = q.toLowerCase();
-  return items.filter((g) => g.name.toLowerCase().includes(needle) || g.address.toLowerCase().includes(needle));
+  return items.filter((g) => g.name.toLowerCase().includes(needle) || g.venue.toLowerCase().includes(needle));
 }
 
 export default async function DiscoverPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -65,6 +67,15 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   const totalPages = Math.max(1, Math.ceil(page.total / page.perPage));
   const currentPage = page.page;
 
+  // Resolve banner URLs once, server-side, for every card shown (deduped by id).
+  const shown = new Map<string, Gadaring>();
+  for (const g of [...trending.slice(0, 6), ...items]) shown.set(g.id, g);
+  const bannerUrls = new Map(
+    await Promise.all(
+      [...shown.values()].map(async (g) => [g.id, await resolveMediaUrl(g.bannerKey)] as const),
+    ),
+  );
+
   function pageHref(p: number): string {
     const next = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) {
@@ -76,6 +87,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-8">
+      <Locate />
       <Greeting />
       <DiscoverFilters />
 
@@ -85,13 +97,13 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
             <Flame className="h-5 w-5 text-coral" aria-hidden /> Trending near you
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {trending.slice(0, 6).map((g) => <EventCard key={g.id} gadaring={g} />)}
+            {trending.slice(0, 6).map((g) => <EventCard key={g.id} gadaring={g} bannerUrl={bannerUrls.get(g.id)} />)}
           </div>
         </section>
       )}
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-ink">{q ? `Results for “${q}”` : "All events"}</h2>
+        <h2 className="text-lg font-semibold text-ink">{q ? `Results for “${q}”` : filters.lat !== undefined ? "Near you" : "All events"}</h2>
 
         {items.length === 0 ? (
           <EmptyState
@@ -103,7 +115,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
         ) : (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((g) => <EventCard key={g.id} gadaring={g} />)}
+              {items.map((g) => <EventCard key={g.id} gadaring={g} bannerUrl={bannerUrls.get(g.id)} />)}
             </div>
 
             {!q && totalPages > 1 && (

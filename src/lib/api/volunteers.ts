@@ -22,7 +22,7 @@ function asArray<T>(data: unknown): T[] {
 // Config (roles). Public read also available via gadarings.getVolunteerConfig.
 export async function getVolunteerConfig(gadaringId: string): Promise<VolunteerConfig> {
   try {
-    const data = await apiFetch<unknown>(`/gadarings/${enc(gadaringId)}/volunteer-config`, { token: await token() });
+    const data = await apiFetch<unknown>(`/events/${enc(gadaringId)}/volunteer-config`, { token: await token() });
     if (data && typeof data === "object" && Array.isArray((data as { roles?: unknown }).roles)) {
       return data as VolunteerConfig;
     }
@@ -34,23 +34,23 @@ export async function getVolunteerConfig(gadaringId: string): Promise<VolunteerC
 }
 
 export async function initVolunteerConfig(gadaringId: string): Promise<void> {
-  await apiFetch(`/gadarings/${enc(gadaringId)}/volunteer-config`, { method: "POST", token: await token() });
+  await apiFetch(`/events/${enc(gadaringId)}/volunteer-config`, { method: "POST", token: await token() });
 }
 
 export async function createVolunteerRole(gadaringId: string, dto: CreateVolunteerRoleDto): Promise<VolunteerRole> {
-  return apiFetch<VolunteerRole>(`/gadarings/${enc(gadaringId)}/volunteer-config/roles`, { method: "POST", body: dto, token: await token() });
+  return apiFetch<VolunteerRole>(`/events/${enc(gadaringId)}/volunteer-config/roles`, { method: "POST", body: dto, token: await token() });
 }
 
 export async function updateVolunteerRole(gadaringId: string, roleId: string, dto: UpdateVolunteerRoleDto): Promise<VolunteerRole> {
-  return apiFetch<VolunteerRole>(`/gadarings/${enc(gadaringId)}/volunteer-config/roles/${enc(roleId)}`, { method: "PATCH", body: dto, token: await token() });
+  return apiFetch<VolunteerRole>(`/events/${enc(gadaringId)}/volunteer-config/roles/${enc(roleId)}`, { method: "PATCH", body: dto, token: await token() });
 }
 
 export async function deleteVolunteerRole(gadaringId: string, roleId: string): Promise<void> {
-  await apiFetch(`/gadarings/${enc(gadaringId)}/volunteer-config/roles/${enc(roleId)}`, { method: "DELETE", token: await token() });
+  await apiFetch(`/events/${enc(gadaringId)}/volunteer-config/roles/${enc(roleId)}`, { method: "DELETE", token: await token() });
 }
 
 export async function applyVolunteer(gadaringId: string, dto: ApplyVolunteerDto): Promise<VolunteerApplication> {
-  return apiFetch<VolunteerApplication>(`/gadarings/${enc(gadaringId)}/volunteers/apply`, { method: "POST", body: dto, token: await token() });
+  return apiFetch<VolunteerApplication>(`/events/${enc(gadaringId)}/volunteers/apply`, { method: "POST", body: dto, token: await token() });
 }
 
 export async function listApplications(
@@ -61,12 +61,12 @@ export async function listApplications(
   for (const [k, v] of Object.entries(filters)) if (v) p.set(k, String(v));
   const q = p.toString();
   return asArray<VolunteerApplication>(
-    await apiFetch<unknown>(`/gadarings/${enc(gadaringId)}/volunteers/applications${q ? `?${q}` : ""}`, { token: await token() }),
+    await apiFetch<unknown>(`/events/${enc(gadaringId)}/volunteers/applications${q ? `?${q}` : ""}`, { token: await token() }),
   );
 }
 
 export async function reviewApplication(gadaringId: string, appId: string, dto: ReviewApplicationDto): Promise<VolunteerApplication> {
-  return apiFetch<VolunteerApplication>(`/gadarings/${enc(gadaringId)}/volunteers/applications/${enc(appId)}`, { method: "PATCH", body: dto, token: await token() });
+  return apiFetch<VolunteerApplication>(`/events/${enc(gadaringId)}/volunteers/applications/${enc(appId)}`, { method: "PATCH", body: dto, token: await token() });
 }
 
 export async function myApplications(): Promise<VolunteerApplication[]> {

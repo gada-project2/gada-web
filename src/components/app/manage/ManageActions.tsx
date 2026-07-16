@@ -8,7 +8,7 @@ import { publishAction, cancelAction, repeatAction } from "@/lib/manage/actions"
 
 export function ManageActions({ id, status }: { id: string; status: GadaringStatus }) {
   const canPublish = status === "DRAFT";
-  const canCancel = status !== "CANCELLED" && status !== "PAST";
+  const canCancel = status !== "CANCELLED" && status !== "COMPLETED";
 
   return (
     <div className="flex flex-wrap items-center gap-2">

@@ -22,15 +22,19 @@ export const REL_STYLE: Record<Rel, { dot: string; chip: string; label: string }
 };
 
 // Collect the gadaring ids the user relates to from embedded `gadaring` refs.
-export function idsFromGadaringRefs(items: { gadaring?: { id?: string } | null }[]): Set<string> {
+// Accepts either shape: volunteer applications embed the event under `gadaring`,
+// ticket purchases embed it under `event`.
+export function idsFromGadaringRefs(
+  items: { gadaring?: { id?: string } | null; event?: { id?: string } | null }[],
+): Set<string> {
   const set = new Set<string>();
   for (const it of items) {
-    const id = it.gadaring?.id;
+    const id = it.gadaring?.id ?? it.event?.id;
     if (id) set.add(id);
   }
   return set;
 }
 
 export function sortByStart(events: Gadaring[]): Gadaring[] {
-  return [...events].sort((a, b) => a.startDateTime.localeCompare(b.startDateTime));
+  return [...events].sort((a, b) => a.startDate.localeCompare(b.startDate));
 }

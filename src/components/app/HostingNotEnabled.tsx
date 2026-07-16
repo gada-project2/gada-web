@@ -1,21 +1,34 @@
-import { ShieldAlert } from "lucide-react";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { ShieldCheck } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
+import { ConvenerVerifyForm } from "@/components/app/ConvenerVerifyForm";
 
-// Shown when an account can't host yet. There is no convener-verification
-// endpoint in the API yet, so we never fake verification — this is the honest
-// dead-end with a path back. TODO(backend): wire a real convener-verify flow
-// (NIN + DOB) once the endpoint ships, then retry create.
+// Shown when an account can't host yet. Hosting is gated on `canConvene`; the
+// path forward is convener verification (NIN + DOB via POST /users/me/convener/
+// verify), which flips the capability. `detail` lets callers explain context
+// (e.g. a 403 hit on create submit).
 export function HostingNotEnabled({ detail }: { detail?: string }) {
   return (
-    <EmptyState
-      icon={ShieldAlert}
-      title="Event hosting isn't enabled on your account yet"
-      description={
-        detail ??
-        "Hosting gadarings requires a convener-enabled account. This is coming soon — for now, you can keep discovering and attending events."
-      }
-      action={<ButtonLink href="/discover" size="sm">Browse events</ButtonLink>}
-    />
+    <div className="mx-auto max-w-md space-y-6">
+      <header className="space-y-2 text-center">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-tint text-brand-ink">
+          <ShieldCheck className="h-6 w-6" aria-hidden />
+        </span>
+        <h1 className="text-xl font-semibold tracking-tight text-ink">Become a convener</h1>
+        <p className="text-sm text-muted">
+          {detail ??
+            "Hosting gadarings requires a verified convener account. Verify your identity below to start creating events."}
+        </p>
+      </header>
+
+      <p className="text-center text-sm text-muted">
+        To host events on gada, verify your identity below. This takes less than a minute and only needs to be done once.
+      </p>
+
+      <ConvenerVerifyForm />
+
+      <p className="text-center">
+        <ButtonLink href="/discover" variant="ghost" size="sm">Browse events instead</ButtonLink>
+      </p>
+    </div>
   );
 }

@@ -8,17 +8,32 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input, FormField, FormError } from "@/components/ui/Input";
+import { ImageUpload } from "@/components/ui/ImageUpload";
 import { HostingNotEnabled } from "@/components/app/HostingNotEnabled";
-import { GADARING_CATEGORIES } from "@/lib/api/types";
-import type { CreateGadaringDto, CreateTicketDto, TicketType } from "@/lib/api/types";
-import { categoryStyle } from "@/components/app/category";
+import type { CreateGadaringDto, CreateTicketDto, TicketType, GadaringCategory } from "@/lib/api/types";
 import { createGadaringAction } from "@/lib/manage/actions";
+import { deleteUpload } from "@/lib/upload/actions";
 import { cn } from "@/lib/utils";
 
 const fieldClass =
   "h-11 w-full rounded-[12px] border border-hairline-strong bg-surface px-3.5 text-sm text-ink outline-none transition-colors focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 aria-[invalid=true]:border-coral";
 
 const TIER_TYPES: TicketType[] = ["GENERAL", "STANDARD", "VIP", "VVIP", "TABLE", "SINGLE", "GROUP", "FREE"];
+
+// value = exact backend category enum (POST /events validates these); label = display.
+const CATEGORY_OPTIONS: { value: GadaringCategory; label: string }[] = [
+  { value: "MUSIC", label: "Music" },
+  { value: "TECH", label: "Tech" },
+  { value: "COMMUNITY", label: "Community" },
+  { value: "PARTY", label: "Party" },
+  { value: "SPORT", label: "Sport" },
+  { value: "ARTS", label: "Arts" },
+  { value: "FOOD", label: "Food" },
+  { value: "BUSINESS", label: "Business" },
+  { value: "EDUCATION", label: "Education" },
+  { value: "FAITH", label: "Faith" },
+  { value: "OTHER", label: "Other" },
+];
 
 const tierSchema = z.object({
   name: z.string().min(1, "Name your tier"),
@@ -30,7 +45,7 @@ const tierSchema = z.object({
 const schema = z
   .object({
     name: z.string().min(3, "Give your event a name"),
-    category: z.enum(["CONCERT", "CONFERENCE", "PARTY", "MEETING", "VOLUNTEERING", "OTHER"]),
+    category: z.enum(["MUSIC", "TECH", "COMMUNITY", "PARTY", "SPORT", "ARTS", "FOOD", "BUSINESS", "EDUCATION", "FAITH", "OTHER"]),
     visibility: z.enum(["PUBLIC", "PRIVATE"]),
     description: z.string().optional(),
     startDateTime: z.string().min(1, "Pick a start time"),
@@ -70,12 +85,28 @@ export function CreateForm() {
   const [step, setStep] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [gate, setGate] = useState<string | null>(null);
+  // Banner uploads happen before the draft exists, so we hold the key locally and
+  // send it with the create payload. Replacing/removing best-effort deletes the
+  // orphaned R2 object we just uploaded and own.
+  const [bannerKey, setBannerKey] = useState("");
+
+  function onBannerUploaded(key: string) {
+    const prev = bannerKey;
+    setBannerKey(key);
+    if (prev && prev !== key) deleteUpload(prev).catch(() => {});
+  }
+
+  function onBannerRemoved() {
+    const prev = bannerKey;
+    setBannerKey("");
+    if (prev) deleteUpload(prev).catch(() => {});
+  }
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
       visibility: "PUBLIC",
-      category: "CONCERT",
+      category: "MUSIC",
       ticketKind: "FREE",
       tiers: [{ name: "General admission", type: "FREE", priceNaira: 0, quantity: "" }],
     },
@@ -99,15 +130,16 @@ export function CreateForm() {
       category: values.category,
       visibility: values.visibility,
       ticketKind: values.ticketKind,
-      startDateTime: new Date(values.startDateTime).toISOString(),
-      endDateTime: new Date(values.endDateTime).toISOString(),
-      address: values.address,
+      startDate: new Date(values.startDateTime).toISOString(),
+      endDate: new Date(values.endDateTime).toISOString(),
+      venue: values.address,
       description: values.description?.trim() || undefined,
       latitude: numOrUndef(values.latitude),
       longitude: numOrUndef(values.longitude),
-      maxParticipants: numOrUndef(values.maxParticipants),
+      maxAttendees: numOrUndef(values.maxParticipants),
       dressCode: values.dressCode?.trim() || undefined,
       fyis: values.fyis?.trim() || undefined,
+      bannerKey: bannerKey || undefined,
     };
     const tierDtos: CreateTicketDto[] = values.tiers.map((t) => ({
       type: t.type,
@@ -151,7 +183,7 @@ export function CreateForm() {
               </FormField>
               <FormField label="Category" htmlFor="category" error={errors.category?.message}>
                 <select id="category" className={fieldClass} {...register("category")}>
-                  {GADARING_CATEGORIES.map((c) => <option key={c} value={c}>{categoryStyle(c).label}</option>)}
+                  {CATEGORY_OPTIONS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
               </FormField>
               <FormField label="Visibility" htmlFor="visibility" error={errors.visibility?.message}>
@@ -163,6 +195,16 @@ export function CreateForm() {
               <FormField label="Description" htmlFor="description" error={errors.description?.message}>
                 <textarea id="description" rows={4} placeholder="What's the gathering about?" className={`${fieldClass} h-auto resize-y py-2.5`} {...register("description")} />
               </FormField>
+              <div className="space-y-1.5">
+                <span className="block text-sm font-medium text-ink">Banner image</span>
+                <ImageUpload
+                  type="banner"
+                  alt="Event banner preview"
+                  label="Upload event banner"
+                  onUploaded={onBannerUploaded}
+                  onRemove={bannerKey ? onBannerRemoved : undefined}
+                />
+              </div>
             </>
           )}
 

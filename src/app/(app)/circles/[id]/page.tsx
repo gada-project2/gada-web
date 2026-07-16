@@ -43,8 +43,8 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
       <ChatThread
         title="Circle chat"
         queryKey={["circle-messages", id]}
-        loadMessages={() => loadCircleMessages(id)}
-        onCreatePoll={(dto) => createCirclePollAction(id, dto)}
+        loadMessages={loadCircleMessages.bind(null, id)}
+        onCreatePoll={createCirclePollAction.bind(null, id)}
       />
 
       <CircleMembers circle={circle} />

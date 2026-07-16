@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, MapPin, Ticket, Users, HeartHandshake, ScanLine } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { canConvene } from "@/lib/auth/capabilities";
-import { getGadaring, getTickets, getPingPoints, getVolunteerConfig } from "@/lib/api/gadarings";
-import { listAssignees } from "@/lib/api/manage";
+import { getMyGadaring, getMyTickets, getMyPingPoints, getMyVolunteerConfig, listAssignees } from "@/lib/api/manage";
+import { resolveMediaUrl } from "@/lib/api/storage";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { HostingNotEnabled } from "@/components/app/HostingNotEnabled";
 import { ManageActions } from "@/components/app/manage/ManageActions";
+import { BannerManager } from "@/components/app/manage/BannerManager";
 import { TierManager } from "@/components/app/manage/TierManager";
 import { PingPointManager } from "@/components/app/manage/PingPointManager";
 import { AssigneeManager } from "@/components/app/manage/AssigneeManager";
@@ -19,11 +20,11 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Manage event" };
 
 function statusPill(status: string) {
-  if (status === "ONGOING") return <Pill tone="coral">Live now</Pill>;
+  if (status === "ONGOING") return <Pill tone="coral">Live</Pill>;
   if (status === "DRAFT") return <Pill tone="neutral">Draft</Pill>;
   if (status === "CANCELLED") return <Pill tone="coral">Cancelled</Pill>;
-  if (status === "PAST") return <Pill tone="neutral">Past</Pill>;
-  return <Pill tone="brand">Upcoming</Pill>;
+  if (status === "COMPLETED") return <Pill tone="neutral">Completed</Pill>;
+  return <Pill tone="brand">Published</Pill>;
 }
 
 function adminPill(adminStatus: string) {
@@ -37,21 +38,22 @@ export default async function ManageDetailPage({ params }: { params: Promise<{ i
   if (!canConvene(user)) return <HostingNotEnabled />;
 
   const { id } = await params;
-  const gadaring = await getGadaring(id);
+  const gadaring = await getMyGadaring(id);
   if (!gadaring) notFound();
 
-  const [tickets, pingPoints, roles, assignees] = await Promise.all([
-    getTickets(id),
-    getPingPoints(id),
-    getVolunteerConfig(id),
+  const [tickets, pingPoints, roles, assignees, bannerUrl] = await Promise.all([
+    getMyTickets(id),
+    getMyPingPoints(id),
+    getMyVolunteerConfig(id),
     listAssignees(id),
+    resolveMediaUrl(gadaring.bannerKey),
   ]);
 
   const capacity = tickets.reduce((sum, t) => sum + (t.quantity ?? 0), 0);
 
   const metrics = [
     { icon: Ticket, label: "Ticket tiers", value: String(tickets.length) },
-    { icon: Users, label: "Capacity", value: capacity > 0 ? capacity.toLocaleString() : (gadaring.maxParticipants?.toLocaleString() ?? "—") },
+    { icon: Users, label: "Capacity", value: capacity > 0 ? capacity.toLocaleString() : (gadaring.maxAttendees?.toLocaleString() ?? "—") },
     { icon: HeartHandshake, label: "Volunteer roles", value: String(roles.length) },
     { icon: MapPin, label: "Ping points", value: String(pingPoints.length) },
   ];
@@ -70,8 +72,8 @@ export default async function ManageDetailPage({ params }: { params: Promise<{ i
           <Pill tone="neutral">{gadaring.visibility === "PRIVATE" ? "Private" : "Public"}</Pill>
         </div>
         <h1 className="text-2xl font-semibold tracking-tight text-ink">{gadaring.name}</h1>
-        <p className="flex items-center gap-2 text-sm text-muted"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden /> {formatEventDate(gadaring.startDateTime)}</p>
-        <p className="flex items-center gap-2 text-sm text-muted"><MapPin className="h-4 w-4 shrink-0" aria-hidden /> {gadaring.address}</p>
+        <p className="flex items-center gap-2 text-sm text-muted"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden /> {formatEventDate(gadaring.startDate)}</p>
+        <p className="flex items-center gap-2 text-sm text-muted"><MapPin className="h-4 w-4 shrink-0" aria-hidden /> {gadaring.venue}</p>
         <div className="flex items-center gap-3 pt-1">
           <ManageActions id={gadaring.id} status={gadaring.status} />
           <Link href={`/events/${gadaring.id}`} className="text-sm font-medium text-brand-ink hover:underline">View public page →</Link>
@@ -82,6 +84,8 @@ export default async function ManageDetailPage({ params }: { params: Promise<{ i
           </p>
         )}
       </header>
+
+      <BannerManager gadaringId={gadaring.id} initialKey={gadaring.bannerKey} initialUrl={bannerUrl} />
 
       {/* Check-in entry — prominent for live/upcoming events */}
       <Link
