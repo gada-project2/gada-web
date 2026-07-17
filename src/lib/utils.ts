@@ -27,3 +27,23 @@ export function formatEventDateShort(iso: string): string {
     weekday: "short", day: "2-digit", month: "short", timeZone: TZ,
   }).format(d);
 }
+
+/**
+ * "3d ago" — compact relative time, falling back to an absolute date past a
+ * month. Uses Date.now(); render inside `suppressHydrationWarning` since the
+ * server and client clocks differ by a beat.
+ */
+export function timeAgo(iso: string): string {
+  const ms = new Date(iso).getTime();
+  if (Number.isNaN(ms)) return "";
+  const secs = Math.round((Date.now() - ms) / 1000);
+  if (secs < 45) return "just now";
+  const mins = Math.round(secs / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.round(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  if (days < 30) return `${Math.round(days / 7)}w ago`;
+  return formatEventDateShort(iso);
+}

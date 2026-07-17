@@ -154,6 +154,12 @@ export type Gadaring = {
   tickets?: TicketTier[];
   assignees?: Assignee[];
   pingPoints?: PingPoint[];
+  // Present on the single-event detail response (GET /events/:id). `myPurchase`
+  // is the viewer's own purchase for this event (null if they have none) — used
+  // to gate the review form on a CHECKED_IN status.
+  myPurchase?: { id: string; status?: PurchaseStatus; checkedInAt?: string | null } | null;
+  avgRating?: number | null;
+  reviewCount?: number;
   // Best-effort "going" counters — not guaranteed by the spec; render only if present.
   goingCount?: number;
   attendeeCount?: number;
@@ -630,3 +636,50 @@ export type SendFindMeDto = { receiverId: string; gadaringId?: string };
 export type FindMeAction = "accept" | "reject";
 /** PATCH /map/find-me/{requestId}. */
 export type RespondFindMeDto = { action: FindMeAction };
+
+// ── Event reviews (ratings) ─────────────────────────────────────────────────
+// GET /events/:id/reviews [public]. The list item's author lives under
+// `reviewer` (null when the review is anonymous — never leak identity then).
+export type EventReview = {
+  id: string;
+  overallRating: number;
+  orgRating: number | null;
+  venueRating: number | null;
+  valueRating: number | null;
+  safetyRating: number | null;
+  body: string | null;
+  isAnonymous: boolean;
+  convenerReply: string | null;
+  repliedAt: string | null;
+  helpfulCount: number;
+  createdAt: string;
+  reviewer: { id: string; displayName?: string | null; photoKey?: string | null } | null;
+};
+
+export type ReviewSummary = {
+  avgOverall: number | null;
+  avgOrganisation: number | null;
+  avgVenue: number | null;
+  avgValue: number | null;
+  avgSafety: number | null;
+  total: number;
+  distribution: Record<"1" | "2" | "3" | "4" | "5", number>;
+};
+
+/** Normalised return of getEventReviews() — list + global summary + page meta. */
+export type EventReviewsPage = {
+  reviews: EventReview[];
+  summary: ReviewSummary;
+  meta: { page: number; perPage: number; total: number };
+};
+
+/** POST /events/:id/reviews body. overallRating (1-5) required; rest optional. */
+export type CreateReviewDto = {
+  overallRating: number;
+  orgRating?: number;
+  venueRating?: number;
+  valueRating?: number;
+  safetyRating?: number;
+  body?: string;
+  isAnonymous?: boolean;
+};

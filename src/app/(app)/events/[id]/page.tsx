@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CalendarDays, MapPin } from "lucide-react";
-import { getGadaring, getTickets, getVolunteerConfig, getPingPoints, getAssignees } from "@/lib/api/gadarings";
+import { getGadaring, getTickets, getVolunteerConfig, getPingPoints, getAssignees, getEventReviews } from "@/lib/api/gadarings";
 import { myApplications } from "@/lib/api/volunteers";
 import { resolveMediaUrl } from "@/lib/api/storage";
+import { requireUser } from "@/lib/auth/session";
 import { Pill } from "@/components/ui/Pill";
 import { categoryStyle } from "@/components/app/category";
 import { EventDetailTabs } from "@/components/app/EventDetailTabs";
@@ -25,17 +26,27 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   // getGadaring returns null for 404 and 403 (private) — both render as not found.
   if (!gadaring) notFound();
 
-  const [tickets, roles, pingPoints, assignees, myApps, bannerUrl] = await Promise.all([
+  const [tickets, roles, pingPoints, assignees, myApps, reviews, user, bannerUrl] = await Promise.all([
     getTickets(id),
     getVolunteerConfig(id),
     getPingPoints(id),
     getAssignees(id),
     myApplications().catch(() => []),
+    getEventReviews(id),
+    requireUser(),
     resolveMediaUrl(gadaring.bannerKey),
   ]);
 
   // The viewer's volunteer application status for THIS event, if any.
   const myVolunteerStatus = myApps.find((a) => a.gadaring?.id === id)?.status ?? null;
+
+  // Review gating, computed server-side (the panel is a client component).
+  const isConvener = gadaring.convener?.id === user.id;
+  const myPurchaseStatus = gadaring.myPurchase?.status ?? null;
+  const canReview = myPurchaseStatus === "CHECKED_IN";
+  // Best-effort: hide the form if we can see the viewer's own (non-anonymous)
+  // review already listed; the 409 guard still covers anonymous/other pages.
+  const alreadyReviewed = reviews.reviews.some((r) => r.reviewer?.id === user.id);
 
   const style = categoryStyle(gadaring.category);
   const Icon = style.icon;
@@ -75,6 +86,11 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         pingPoints={pingPoints}
         assignees={assignees}
         myVolunteerStatus={myVolunteerStatus}
+        reviews={reviews}
+        canReview={canReview}
+        alreadyReviewed={alreadyReviewed}
+        isConvener={isConvener}
+        myPurchaseStatus={myPurchaseStatus}
       />
     </article>
   );

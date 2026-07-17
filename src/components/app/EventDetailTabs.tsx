@@ -1,32 +1,38 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Info, Ticket as TicketIcon, HeartHandshake, MapPin, Users, Calendar, Shirt, ScrollText, MessageSquare } from "lucide-react";
-import type { Gadaring, TicketTier, VolunteerRole, PingPoint, Assignee, VolunteerApplicationStatus } from "@/lib/api/types";
+import { Info, Ticket as TicketIcon, HeartHandshake, MapPin, Users, Calendar, Shirt, ScrollText, MessageSquare, Star } from "lucide-react";
+import type { Gadaring, TicketTier, VolunteerRole, PingPoint, Assignee, VolunteerApplicationStatus, EventReviewsPage } from "@/lib/api/types";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { VolunteerApply } from "@/components/app/VolunteerApply";
 import { MapViewDynamic } from "@/components/app/MapView.dynamic";
+import { ReviewsPanel } from "@/components/app/ReviewsPanel";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { buyFreeTicket, buyPaidTicket } from "@/lib/tickets/actions";
 import { loadGadaringChat } from "@/lib/chat/actions";
 import { cn, formatNaira } from "@/lib/utils";
 
-type TabKey = "overview" | "tickets" | "volunteers" | "map" | "attendees" | "chat";
+type TabKey = "overview" | "tickets" | "volunteers" | "map" | "reviews" | "attendees" | "chat";
 
 export function EventDetailTabs({
   gadaring, tickets, roles, pingPoints, assignees, myVolunteerStatus,
+  reviews, canReview, alreadyReviewed, isConvener, myPurchaseStatus,
 }: {
   gadaring: Gadaring; tickets: TicketTier[]; roles: VolunteerRole[]; pingPoints: PingPoint[]; assignees: Assignee[];
   myVolunteerStatus?: VolunteerApplicationStatus | null;
+  reviews: EventReviewsPage; canReview: boolean; alreadyReviewed: boolean; isConvener: boolean;
+  myPurchaseStatus?: string | null;
 }) {
   const [tab, setTab] = useState<TabKey>("overview");
-  const tabs: { key: TabKey; label: string; icon: typeof Info }[] = [
+  const avgRating = reviews.summary.avgOverall;
+  const tabs: { key: TabKey; label: string; icon: typeof Info; badge?: string }[] = [
     { key: "overview", label: "Overview", icon: Info },
     { key: "tickets", label: "Tickets", icon: TicketIcon },
     { key: "volunteers", label: "Volunteers", icon: HeartHandshake },
     { key: "map", label: "Map", icon: MapPin },
+    { key: "reviews", label: "Reviews", icon: Star, badge: reviews.summary.total > 0 && avgRating != null ? avgRating.toFixed(1) : undefined },
     { key: "attendees", label: "Attendees", icon: Users },
     { key: "chat", label: "Chat", icon: MessageSquare },
   ];
@@ -48,6 +54,11 @@ export function EventDetailTabs({
               )}
             >
               <t.icon className="h-4 w-4" aria-hidden /> {t.label}
+              {t.badge && (
+                <span className="ml-0.5 inline-flex items-center gap-0.5 rounded-full bg-invited-tint px-1.5 py-0.5 text-[11px] font-semibold text-invited-ink">
+                  <Star className="h-2.5 w-2.5 fill-invited text-invited" aria-hidden />{t.badge}
+                </span>
+              )}
             </button>
           );
         })}
@@ -58,6 +69,16 @@ export function EventDetailTabs({
         {tab === "tickets" && <Tickets gadaring={gadaring} tickets={tickets} />}
         {tab === "volunteers" && <Volunteers gadaring={gadaring} roles={roles} myVolunteerStatus={myVolunteerStatus} />}
         {tab === "map" && <MapPanel gadaring={gadaring} pingPoints={pingPoints} />}
+        {tab === "reviews" && (
+          <ReviewsPanel
+            eventId={gadaring.id}
+            initial={reviews}
+            canReview={canReview}
+            alreadyReviewed={alreadyReviewed}
+            isConvener={isConvener}
+            myPurchaseStatus={myPurchaseStatus}
+          />
+        )}
         {tab === "attendees" && <Attendees assignees={assignees} />}
         {tab === "chat" && (
           <ChatThread title="Event chat" loadMessages={() => loadGadaringChat(gadaring.id)} queryKey={["gadaring-chat", gadaring.id]} />

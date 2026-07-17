@@ -1,8 +1,14 @@
 import "server-only";
-import { apiFetch, apiList, ApiError } from "@/lib/api/client";
+import { apiFetch, apiList, apiRaw, ApiError } from "@/lib/api/client";
 import type {
   Gadaring, GadaringFilters, Paginated, TicketTier, PingPoint, VolunteerRole, Assignee,
+  EventReview, ReviewSummary, EventReviewsPage,
 } from "@/lib/api/types";
+
+const EMPTY_SUMMARY: ReviewSummary = {
+  avgOverall: null, avgOrganisation: null, avgVenue: null, avgValue: null, avgSafety: null,
+  total: 0, distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 },
+};
 
 // Build a query string from defined filter values only.
 function qs(filters: GadaringFilters): string {
@@ -53,6 +59,34 @@ export async function getGadaring(id: string): Promise<Gadaring | null> {
   } catch (err) {
     if (err instanceof ApiError && (err.status === 404 || err.status === 403)) return null;
     throw err;
+  }
+}
+
+/**
+ * GET /events/:id/reviews [public]. The envelope carries `data` (list) plus a
+ * top-level `summary` and `meta`, so we read the whole envelope via apiRaw.
+ * Degrades to an empty page on failure so the detail tab still renders.
+ */
+export async function getEventReviews(
+  id: string,
+  params?: { page?: number; perPage?: number },
+): Promise<EventReviewsPage> {
+  const q = new URLSearchParams();
+  if (params?.page) q.set("page", String(params.page));
+  if (params?.perPage) q.set("perPage", String(params.perPage));
+  const suffix = q.toString() ? `?${q}` : "";
+  try {
+    const env = await apiRaw<{ data?: EventReview[]; summary?: ReviewSummary; meta?: EventReviewsPage["meta"] }>(
+      `/events/${id}/reviews${suffix}`,
+    );
+    const reviews = env.data ?? [];
+    return {
+      reviews,
+      summary: env.summary ?? EMPTY_SUMMARY,
+      meta: env.meta ?? { page: params?.page ?? 1, perPage: params?.perPage ?? 20, total: reviews.length },
+    };
+  } catch {
+    return { reviews: [], summary: EMPTY_SUMMARY, meta: { page: 1, perPage: 20, total: 0 } };
   }
 }
 

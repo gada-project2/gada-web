@@ -45,6 +45,11 @@ async function request(path: string, opts: FetchOpts, isRetry = false): Promise<
 export async function apiFetch<T>(path: string, opts: FetchOpts = {}): Promise<T> {
   const json = await request(path, opts); return (json.data ?? json) as T;
 }
+// Returns the whole envelope, not just `data` — for endpoints that put sibling
+// fields alongside data (e.g. reviews carry a top-level `summary` + `meta`).
+export async function apiRaw<T>(path: string, opts: FetchOpts = {}): Promise<T> {
+  return (await request(path, opts)) as T;
+}
 export async function apiList<T>(path: string, opts: FetchOpts = {}) {
   const json = await request(path, opts); return { items: (json.data ?? []) as T[], meta: json.meta };
 }
