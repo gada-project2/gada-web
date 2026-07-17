@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { Info, Ticket as TicketIcon, HeartHandshake, MapPin, Users, Calendar, Shirt, ScrollText, MessageSquare, Star } from "lucide-react";
 import type { Gadaring, TicketTier, VolunteerRole, PingPoint, Assignee, VolunteerApplicationStatus, EventReviewsPage } from "@/lib/api/types";
 import { Button } from "@/components/ui/Button";
@@ -11,7 +12,8 @@ import { MapViewDynamic } from "@/components/app/MapView.dynamic";
 import { ReviewsPanel } from "@/components/app/ReviewsPanel";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { buyFreeTicket, buyPaidTicket } from "@/lib/tickets/actions";
-import { loadGadaringChat } from "@/lib/chat/actions";
+import { loadGadaringChat, sendGadaringMessageAction, createGadaringPollAction } from "@/lib/chat/actions";
+import { useUser } from "@/app/(app)/user-context";
 import { cn, formatNaira } from "@/lib/utils";
 
 type TabKey = "overview" | "tickets" | "volunteers" | "map" | "reviews" | "attendees" | "chat";
@@ -81,7 +83,13 @@ export function EventDetailTabs({
         )}
         {tab === "attendees" && <Attendees assignees={assignees} />}
         {tab === "chat" && (
-          <ChatThread title="Event chat" loadMessages={() => loadGadaringChat(gadaring.id)} queryKey={["gadaring-chat", gadaring.id]} />
+          <ChatThread
+            title="Event chat"
+            queryKey={["gadaring-chat", gadaring.id]}
+            loadMessages={() => loadGadaringChat(gadaring.id)}
+            onSend={sendGadaringMessageAction.bind(null, gadaring.id)}
+            onCreatePoll={createGadaringPollAction.bind(null, gadaring.id)}
+          />
         )}
       </div>
     </div>
@@ -101,6 +109,9 @@ function Row({ icon: Icon, label, value }: { icon: typeof Info; label: string; v
 }
 
 function Overview({ gadaring }: { gadaring: Gadaring }) {
+  const me = useUser();
+  const convener = gadaring.convener;
+  const canMessageConvener = convener?.id && convener.id !== me.id;
   return (
     <div className="space-y-5">
       {gadaring.description && <p className="text-sm leading-relaxed text-muted">{gadaring.description}</p>}
@@ -109,15 +120,23 @@ function Overview({ gadaring }: { gadaring: Gadaring }) {
         {gadaring.dressCode && <Row icon={Shirt} label="Dress code" value={gadaring.dressCode} />}
         {gadaring.additionalInfo && <Row icon={ScrollText} label="Good to know" value={gadaring.additionalInfo} />}
       </Card>
-      {gadaring.convener && (
+      {convener && (
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-brand-ink">
-            {(gadaring.convener.displayName || "?").charAt(0).toUpperCase()}
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-brand-ink">
+            {(convener.displayName || "?").charAt(0).toUpperCase()}
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-xs text-faint">Hosted by</p>
-            <p className="text-sm font-medium text-ink">{gadaring.convener.displayName ?? "Convener"}</p>
+            <p className="text-sm font-medium text-ink">{convener.displayName ?? "Convener"}</p>
           </div>
+          {canMessageConvener && (
+            <Link
+              href={`/messages/${convener.id}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-hairline-strong px-3 py-1.5 text-sm font-medium text-brand-ink outline-none transition-colors hover:bg-brand-tint focus-visible:ring-2 focus-visible:ring-brand/40"
+            >
+              <MessageSquare className="h-4 w-4" aria-hidden /> Message
+            </Link>
+          )}
         </div>
       )}
     </div>

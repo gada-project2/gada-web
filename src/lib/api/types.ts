@@ -417,7 +417,13 @@ export type ChatMessage = {
   sender?: UserRef;
   type?: MessageType;
   createdAt: string;
+  // Resolved server-side at fetch time from sender.photoKey (a private R2 key)
+  // so the client can render an avatar without a server-only presign call.
+  senderAvatarUrl?: string | null;
 };
+
+/** POST body for the REST chat send endpoints (events/circles/DMs). */
+export type SendMessageDto = { content: string; type?: MessageType; mediaKey?: string };
 
 export type DmThread = {
   id: string;

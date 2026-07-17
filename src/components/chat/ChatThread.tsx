@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Lock, RefreshCw, BarChart3, Plus } from "lucide-react";
+import { RefreshCw, BarChart3, Plus, Send } from "lucide-react";
 import type { ChatMessage, Poll, PollResults, CreatePollDto } from "@/lib/api/types";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -9,18 +9,18 @@ import { Spinner } from "@/components/ui/Spinner";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useUser } from "@/app/(app)/user-context";
 import { respondPollAction } from "@/lib/chat/actions";
-import { realtimeEnabled } from "@/lib/realtime";
 import { cn } from "@/lib/utils";
 
 const POLL_INTERVAL_MS = 8000;
 
 export function ChatThread({
-  title, queryKey, loadMessages, onCreatePoll,
+  title, queryKey, loadMessages, onCreatePoll, onSend,
 }: {
   title: string;
   queryKey: unknown[];
   loadMessages: () => Promise<ChatMessage[]>;
   onCreatePoll?: (dto: CreatePollDto) => Promise<{ ok: boolean; poll?: Poll; error?: string }>;
+  onSend?: (content: string) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const me = useUser();
   // Light polling stands in for real-time until the socket lands (realtimeEnabled=false).
@@ -56,7 +56,8 @@ export function ChatThread({
           messages.map((m) => {
             const mine = m.senderId === me.id || m.sender?.id === me.id;
             return (
-              <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
+              <div key={m.id} className={cn("flex items-end gap-2", mine ? "justify-end" : "justify-start")}>
+                {!mine && <MessageAvatar url={m.senderAvatarUrl} name={m.sender?.displayName} />}
                 <div className={cn("max-w-[80%] rounded-2xl px-3.5 py-2 text-sm", mine ? "bg-brand text-white" : "bg-hairline text-ink")}>
                   {!mine && m.sender?.displayName && <p className="mb-0.5 text-xs font-medium text-muted">{m.sender.displayName}</p>}
                   {m.type === "POLL" ? <span className="italic opacity-90">📊 {m.content || "Poll"}</span> : m.content}
@@ -70,17 +71,60 @@ export function ChatThread({
       {/* Session polls (created here) */}
       {sessionPolls.map((p) => <PollCard key={p.id} poll={p} />)}
 
-      {/* Poll creation — the only writable chat surface in REST */}
+      {/* Poll creation */}
       {onCreatePoll && <PollComposer onCreatePoll={onCreatePoll} onCreated={(poll) => setSessionPolls((ps) => [...ps, poll])} />}
 
-      {/* Read-only text composer — no REST send endpoint exists yet */}
-      <div className="flex items-center gap-2 rounded-[12px] border border-hairline-strong bg-hairline/40 px-3.5 py-3 text-sm text-muted">
-        <Lock className="h-4 w-4 shrink-0" aria-hidden />
-        <span>
-          {realtimeEnabled ? "Type a message…" : "Real-time messaging is coming soon — you can read messages here for now."}
-        </span>
-      </div>
+      {/* Message composer — refetches on success so the new message shows now. */}
+      {onSend && <MessageComposer onSend={onSend} onSent={() => refetch()} />}
     </div>
+  );
+}
+
+function MessageAvatar({ url, name }: { url?: string | null; name?: string | null }) {
+  const initial = (name?.trim() || "?").charAt(0).toUpperCase();
+  if (url) {
+    // eslint-disable-next-line @next/next/no-img-element -- signed R2 URL, not an optimisable asset
+    return <img src={url} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />;
+  }
+  return <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-hairline text-xs font-semibold text-muted">{initial}</div>;
+}
+
+function MessageComposer({ onSend, onSent }: { onSend: (content: string) => Promise<{ ok: boolean; error?: string }>; onSent: () => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit() {
+    const content = text.trim();
+    if (!content || busy) return;
+    setBusy(true);
+    setError(null);
+    const res = await onSend(content);
+    setBusy(false);
+    if (res.ok) { setText(""); onSent(); }
+    else setError(res.error ?? "Couldn't send. Please try again.");
+  }
+
+  return (
+    <form
+      className="space-y-1.5"
+      onSubmit={(e) => { e.preventDefault(); void submit(); }}
+    >
+      <div className="flex items-center gap-2">
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Type a message…"
+          aria-label="Message"
+          maxLength={2000}
+          className="h-11 w-full rounded-[12px] border border-hairline-strong bg-surface px-3.5 text-sm text-ink outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30"
+        />
+        <Button type="submit" size="sm" disabled={busy || !text.trim()} aria-label="Send message">
+          <Send className="h-4 w-4" /> {busy ? "Sending…" : "Send"}
+        </Button>
+      </div>
+      {error && <p className="text-xs text-coral-ink" role="alert">{error}</p>}
+    </form>
   );
 }
 

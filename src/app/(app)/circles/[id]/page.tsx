@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { CircleMembers } from "@/components/app/CircleMembers";
 import { ChatThread } from "@/components/chat/ChatThread";
-import { loadCircleMessages, createCirclePollAction } from "@/lib/chat/actions";
+import { loadCircleMessages, createCirclePollAction, sendCircleMessageAction } from "@/lib/chat/actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Circle" };
@@ -44,6 +44,7 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
         title="Circle chat"
         queryKey={["circle-messages", id]}
         loadMessages={loadCircleMessages.bind(null, id)}
+        onSend={sendCircleMessageAction.bind(null, id)}
         onCreatePoll={createCirclePollAction.bind(null, id)}
       />
 

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Plus, Trash2, MessageSquare } from "lucide-react";
 import type { Circle } from "@/lib/api/types";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -56,7 +57,7 @@ export function CircleMembers({ circle }: { circle: Circle }) {
       ) : (
         <div className="space-y-2">
           {members.map((m) => (
-            <MemberRow key={m.userId} circleId={circle.id} userId={m.userId} name={m.user?.displayName ?? "Member"} role={m.role} canRemove={isAdmin && m.role !== "OWNER" && m.userId !== me.id} />
+            <MemberRow key={m.userId} circleId={circle.id} userId={m.userId} name={m.user?.displayName ?? "Member"} role={m.role} isMe={m.userId === me.id} canRemove={isAdmin && m.role !== "OWNER" && m.userId !== me.id} />
           ))}
         </div>
       )}
@@ -66,7 +67,7 @@ export function CircleMembers({ circle }: { circle: Circle }) {
   );
 }
 
-function MemberRow({ circleId, userId, name, role, canRemove }: { circleId: string; userId: string; name: string; role: string; canRemove: boolean }) {
+function MemberRow({ circleId, userId, name, role, isMe, canRemove }: { circleId: string; userId: string; name: string; role: string; isMe: boolean; canRemove: boolean }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -77,6 +78,15 @@ function MemberRow({ circleId, userId, name, role, canRemove }: { circleId: stri
         {error && <p className="text-xs text-coral-ink" role="alert">{error}</p>}
       </div>
       {role !== "MEMBER" && <Pill tone="neutral">{role}</Pill>}
+      {!isMe && (
+        <Link
+          href={`/messages/${userId}`}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted hover:bg-brand-tint hover:text-brand-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          aria-label={`Message ${name}`}
+        >
+          <MessageSquare className="h-4 w-4" />
+        </Link>
+      )}
       {canRemove && (
         <button
           onClick={() => { setError(null); startTransition(async () => { const r = await removeMemberAction(circleId, userId); if (!r.ok) setError(r.error); }); }}
