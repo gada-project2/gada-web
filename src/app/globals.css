@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 @theme {
   --color-ink: #14181C; --color-muted: #5B636B; --color-faint: #9AA0A6;

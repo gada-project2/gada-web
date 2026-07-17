@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { MapPin, Lock, EyeOff, ExternalLink } from "lucide-react";
 import type { IceLocation } from "@/lib/api/types";
 import { getContactLocationAction } from "@/lib/safety/actions";
+import { MapViewDynamic } from "@/components/app/MapView.dynamic";
 
 type View =
   | { kind: "idle" }
@@ -13,7 +14,8 @@ type View =
 /**
  * Look up one contact's live location. Consent is enforced by the API: a 403
  * (not an ICE contact) becomes an honest "not authorised" state — never an open
- * viewer. No heavy map SDK yet; we show coordinates + a maps link. TODO(map-sdk).
+ * viewer. Shows the shared point on a Leaflet map, with a Google Maps link for
+ * turn-by-turn directions (which a static embed can't provide).
  */
 export function LocationViewer({ userId, name }: { userId: string; name?: string | null }) {
   const [view, setView] = useState<View>({ kind: "idle" });
@@ -55,19 +57,28 @@ export function LocationViewer({ userId, name }: { userId: string; name?: string
         </p>
       )}
       {view.kind === "located" && (
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink">
-          <span className="font-medium tabular-nums">
-            {view.loc.latitude!.toFixed(5)}, {view.loc.longitude!.toFixed(5)}
-          </span>
+        <div className="space-y-2">
+          <MapViewDynamic
+            markers={[
+              {
+                id: "shared-location",
+                latitude: view.loc.latitude!,
+                longitude: view.loc.longitude!,
+                label: name ?? "Shared location",
+              },
+            ]}
+            zoom={16}
+            height="240px"
+          />
           <a
             href={`https://www.google.com/maps?q=${view.loc.latitude},${view.loc.longitude}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-brand-ink hover:underline"
+            className="inline-flex items-center gap-1 text-xs text-brand-ink hover:underline"
           >
-            Open in maps <ExternalLink className="h-3 w-3" />
+            Open in Google Maps <ExternalLink className="h-3 w-3" />
           </a>
-        </p>
+        </div>
       )}
     </div>
   );

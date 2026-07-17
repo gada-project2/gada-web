@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { User, Settings, LogOut } from "lucide-react";
-import { useUser } from "@/app/(app)/user-context";
+import { useUser, useAvatarUrl } from "@/app/(app)/user-context";
 import { logout } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
  */
 export function UserMenu() {
   const user = useUser();
+  const avatarUrl = useAvatarUrl();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -20,9 +21,10 @@ export function UserMenu() {
 
   const name = user.displayName?.trim() || user.email || "?";
   const initial = name.charAt(0).toUpperCase();
-  // Only render an <img> for an already-absolute URL; bare R2 keys need a signed
-  // URL we can't mint in a client component, so those fall back to initials.
-  const photo = user.photoKey && /^https?:\/\//i.test(user.photoKey) ? user.photoKey : null;
+  // The (app) layout resolves the private R2 key to a signed URL server-side and
+  // passes it via context. Falls back to initials when there's no photo (or the
+  // resolve failed).
+  const photo = avatarUrl ?? null;
 
   // Move focus into the menu when it opens.
   useEffect(() => {

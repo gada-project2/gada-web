@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, MapPin, Ticket, Users, HeartHandshake, ScanLine } from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin, Ticket, Users, HeartHandshake, ScanLine, UserCheck } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { canConvene } from "@/lib/auth/capabilities";
 import { getMyGadaring, getMyTickets, getMyPingPoints, getMyVolunteerConfig, listAssignees } from "@/lib/api/manage";
@@ -102,6 +102,22 @@ export default async function ManageDetailPage({ params }: { params: Promise<{ i
         <span aria-hidden>→</span>
       </Link>
 
+      {/* Live attendance — ticketsSold / checkedInCount come straight off the event response. */}
+      <section className="grid grid-cols-2 gap-3">
+        <Card className="space-y-1 p-4">
+          <Ticket className="h-5 w-5 text-muted" aria-hidden />
+          <p className="text-xl font-semibold text-ink">{gadaring.ticketsSold.toLocaleString()}</p>
+          <p className="text-xs text-faint">Tickets sold</p>
+        </Card>
+        <Card className="space-y-1 p-4">
+          <UserCheck className="h-5 w-5 text-muted" aria-hidden />
+          <p className="text-xl font-semibold text-ink">{gadaring.checkedInCount.toLocaleString()}</p>
+          <p className="text-xs text-faint">
+            {gadaring.ticketsSold > 0 ? `of ${gadaring.ticketsSold.toLocaleString()} checked in` : "Checked in"}
+          </p>
+        </Card>
+      </section>
+
       <Link href={`/manage/${gadaring.id}/volunteers`} className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-surface px-5 py-4 outline-none transition-colors hover:border-hairline-strong focus-visible:ring-2 focus-visible:ring-brand/40">
         <span className="flex items-center gap-3">
           <HeartHandshake className="h-5 w-5 text-volunteering-ink" aria-hidden />
@@ -123,13 +139,17 @@ export default async function ManageDetailPage({ params }: { params: Promise<{ i
           </Card>
         ))}
       </section>
-      <p className="-mt-4 text-xs text-faint">
-        {/* TODO(backend): live tickets-sold / checked-in / revenue need a sales-aggregate endpoint; not exposed yet. */}
-        Live sales, check-ins and revenue analytics arrive when the backend exposes them.
-      </p>
 
       <TierManager gadaringId={gadaring.id} tiers={tickets} />
-      <PingPointManager gadaringId={gadaring.id} pingPoints={pingPoints} />
+      <PingPointManager
+        gadaringId={gadaring.id}
+        pingPoints={pingPoints}
+        eventCenter={
+          gadaring.latitude != null && gadaring.longitude != null
+            ? { lat: gadaring.latitude, lng: gadaring.longitude }
+            : null
+        }
+      />
       <AssigneeManager gadaringId={gadaring.id} assignees={assignees} />
     </div>
   );

@@ -7,11 +7,22 @@ import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { addPingPointAction, deletePingPointAction } from "@/lib/manage/actions";
+import { PingPointMapPickerDynamic } from "@/components/app/manage/PingPointMapPicker.dynamic";
 
 const TYPES: PingPointType[] = ["MAIN", "VENDOR", "VOLUNTEER_DUTY"];
 const inputClass = "h-10 w-full rounded-[10px] border border-hairline-strong bg-surface px-3 text-sm text-ink outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30";
+// Nigeria-wide fallback (Abuja) when the event has no coordinates yet.
+const DEFAULT_CENTER = { lat: 9.0765, lng: 7.3986 };
 
-export function PingPointManager({ gadaringId, pingPoints }: { gadaringId: string; pingPoints: PingPoint[] }) {
+export function PingPointManager({
+  gadaringId,
+  pingPoints,
+  eventCenter,
+}: {
+  gadaringId: string;
+  pingPoints: PingPoint[];
+  eventCenter?: { lat: number; lng: number } | null;
+}) {
   const [adding, setAdding] = useState(false);
   const [label, setLabel] = useState("");
   const [type, setType] = useState<PingPointType>("MAIN");
@@ -19,6 +30,13 @@ export function PingPointManager({ gadaringId, pingPoints }: { gadaringId: strin
   const [lng, setLng] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const latNum = Number(lat);
+  const lngNum = Number(lng);
+  const pinPosition =
+    lat !== "" && lng !== "" && Number.isFinite(latNum) && Number.isFinite(lngNum)
+      ? { lat: latNum, lng: lngNum }
+      : null;
 
   function add() {
     setError(null);
@@ -41,6 +59,17 @@ export function PingPointManager({ gadaringId, pingPoints }: { gadaringId: strin
 
       {adding && (
         <Card className="space-y-3 p-4">
+          <div className="space-y-1.5">
+            <PingPointMapPickerDynamic
+              center={eventCenter ?? DEFAULT_CENTER}
+              pinPosition={pinPosition}
+              onPick={(la, ln) => {
+                setLat(la.toFixed(6));
+                setLng(ln.toFixed(6));
+              }}
+            />
+            <p className="text-xs text-muted">Tap the map to drop the marker, or enter coordinates below.</p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <input className={inputClass} placeholder="Label (e.g. Main entrance)" value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Ping point label" />
             <select className={inputClass} value={type} onChange={(e) => setType(e.target.value as PingPointType)} aria-label="Ping point type">

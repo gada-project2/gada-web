@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { VolunteerApply } from "@/components/app/VolunteerApply";
+import { MapViewDynamic } from "@/components/app/MapView.dynamic";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { buyFreeTicket, buyPaidTicket } from "@/lib/tickets/actions";
 import { loadGadaringChat } from "@/lib/chat/actions";
@@ -56,7 +57,7 @@ export function EventDetailTabs({
         {tab === "overview" && <Overview gadaring={gadaring} />}
         {tab === "tickets" && <Tickets gadaring={gadaring} tickets={tickets} />}
         {tab === "volunteers" && <Volunteers gadaring={gadaring} roles={roles} myVolunteerStatus={myVolunteerStatus} />}
-        {tab === "map" && <MapPanel pingPoints={pingPoints} />}
+        {tab === "map" && <MapPanel gadaring={gadaring} pingPoints={pingPoints} />}
         {tab === "attendees" && <Attendees assignees={assignees} />}
         {tab === "chat" && (
           <ChatThread title="Event chat" loadMessages={() => loadGadaringChat(gadaring.id)} queryKey={["gadaring-chat", gadaring.id]} />
@@ -208,14 +209,27 @@ function Volunteers({ gadaring, roles, myVolunteerStatus }: { gadaring: Gadaring
   );
 }
 
-function MapPanel({ pingPoints }: { pingPoints: PingPoint[] }) {
+function MapPanel({ gadaring, pingPoints }: { gadaring: Gadaring; pingPoints: PingPoint[] }) {
   if (pingPoints.length === 0) {
     return <EmptyState icon={MapPin} title="No location markers" description="This gadaring hasn't added any ping points yet." />;
   }
   return (
     <div className="space-y-3">
-      {/* TODO(phase-later): render an interactive map; listing ping points for now. */}
-      <p className="text-xs text-faint">Interactive map coming soon — showing markers as a list.</p>
+      <MapViewDynamic
+        markers={pingPoints.map((p) => ({
+          id: p.id,
+          latitude: p.latitude,
+          longitude: p.longitude,
+          label: p.label || p.type || "Marker",
+          type: typeof p.type === "string" ? p.type : undefined,
+        }))}
+        center={
+          gadaring.latitude != null && gadaring.longitude != null
+            ? { lat: gadaring.latitude, lng: gadaring.longitude }
+            : undefined
+        }
+      />
+      {/* Supplementary text list — keeps marker data available without the map. */}
       {pingPoints.map((p) => (
         <Card key={p.id} className="flex items-center gap-3 p-4">
           <MapPin className="h-5 w-5 shrink-0 text-brand-ink" aria-hidden />

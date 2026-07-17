@@ -4,14 +4,15 @@ import { useRouter } from "next/navigation";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Plus, Trash2, MapPinOff } from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input, FormField, FormError } from "@/components/ui/Input";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { HostingNotEnabled } from "@/components/app/HostingNotEnabled";
 import type { CreateGadaringDto, CreateTicketDto, TicketType, GadaringCategory } from "@/lib/api/types";
 import { createGadaringAction } from "@/lib/manage/actions";
+import { geocodeAddress } from "@/lib/geo/actions";
 import { deleteUpload } from "@/lib/upload/actions";
 import { cn } from "@/lib/utils";
 
@@ -80,11 +81,17 @@ function numOrUndef(s?: string): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+const NO_LOCATION_WARNING =
+  "We couldn't pinpoint this address on the map. Your event will still be created, but won't appear in map/nearby searches until you add a location manually from the manage page.";
+
 export function CreateForm() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [gate, setGate] = useState<string | null>(null);
+  // Set to the new event's id when it was created but its address couldn't be
+  // geocoded — we pause here to surface a non-blocking heads-up before manage.
+  const [createdWithoutLocation, setCreatedWithoutLocation] = useState<string | null>(null);
   // Banner uploads happen before the draft exists, so we hold the key locally and
   // send it with the create payload. Replacing/removing best-effort deletes the
   // orphaned R2 object we just uploaded and own.
@@ -123,8 +130,46 @@ export function CreateForm() {
 
   if (gate) return <HostingNotEnabled detail={gate} />;
 
+  if (createdWithoutLocation) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <Card className="space-y-4 p-6">
+          <div className="flex items-start gap-3" role="status">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-invited-tint text-invited-ink">
+              <MapPinOff className="h-5 w-5" aria-hidden />
+            </span>
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-ink">Event created — location not mapped</h2>
+              <p className="text-sm text-muted">{NO_LOCATION_WARNING}</p>
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <ButtonLink href={`/manage/${createdWithoutLocation}`}>Continue to your event</ButtonLink>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   async function onSubmit(values: Values) {
     setFormError(null);
+
+    // Coordinates: use any explicitly-typed lat/lng; otherwise best-effort
+    // geocode the typed address so the event still lands on the map / in "near
+    // me" searches. Only a total geocode miss leaves coords empty.
+    let latitude = numOrUndef(values.latitude);
+    let longitude = numOrUndef(values.longitude);
+    let unmappable = false;
+    if ((latitude === undefined || longitude === undefined) && values.address.trim()) {
+      const geo = await geocodeAddress(values.address.trim());
+      if (geo) {
+        latitude = geo.latitude;
+        longitude = geo.longitude;
+      } else {
+        unmappable = true;
+      }
+    }
+
     const dto: CreateGadaringDto = {
       name: values.name,
       category: values.category,
@@ -134,8 +179,8 @@ export function CreateForm() {
       endDate: new Date(values.endDateTime).toISOString(),
       venue: values.address,
       description: values.description?.trim() || undefined,
-      latitude: numOrUndef(values.latitude),
-      longitude: numOrUndef(values.longitude),
+      latitude,
+      longitude,
       maxAttendees: numOrUndef(values.maxParticipants),
       dressCode: values.dressCode?.trim() || undefined,
       fyis: values.fyis?.trim() || undefined,
@@ -149,7 +194,13 @@ export function CreateForm() {
     }));
 
     const res = await createGadaringAction(dto, tierDtos);
-    if (res.ok) { router.push(`/manage/${res.id}`); return; }
+    if (res.ok) {
+      // Non-blocking: the event is already created. If we couldn't map it, hold
+      // here to warn; otherwise go straight to managing it.
+      if (unmappable) { setCreatedWithoutLocation(res.id); return; }
+      router.push(`/manage/${res.id}`);
+      return;
+    }
     if (res.gate) { setGate(res.error); return; }
     setFormError(res.error);
   }

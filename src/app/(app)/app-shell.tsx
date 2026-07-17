@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
-  Compass, Ticket, MessagesSquare, User, CalendarPlus, CalendarCheck, CalendarRange, Users,
+  Compass, Ticket, MessagesSquare, User, CalendarPlus, CalendarCheck, CalendarRange, MapPinned, Users,
   ShieldAlert, Store, HeartHandshake, Bell, Settings, type LucideIcon,
 } from "lucide-react";
 import { useUser } from "./user-context";
@@ -21,6 +21,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon; convenerOnly?: b
 const SIDE_NAV: NavItem[] = [
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/calendar", label: "Calendar", icon: CalendarRange },
+  { href: "/map", label: "Map", icon: MapPinned },
   { href: "/tickets", label: "Tickets", icon: Ticket },
   { href: "/messages", label: "Messages", icon: MessagesSquare },
   { href: "/circles", label: "Circles", icon: Users },
