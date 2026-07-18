@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CalendarDays, MapPin } from "lucide-react";
+import { CalendarDays, MapPin, CheckCircle2 } from "lucide-react";
 import { getGadaring, getTickets, getVolunteerConfig, getPingPoints, getAssignees, getEventReviews } from "@/lib/api/gadarings";
+import { getInterestStatus } from "@/lib/api/interest";
 import { myApplications } from "@/lib/api/volunteers";
 import { resolveMediaUrl } from "@/lib/api/storage";
 import { requireUser } from "@/lib/auth/session";
 import { Pill } from "@/components/ui/Pill";
 import { categoryStyle } from "@/components/app/category";
 import { EventDetailTabs } from "@/components/app/EventDetailTabs";
+import { InterestToggle } from "@/components/app/InterestToggle";
 import { cn, formatEventDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -26,13 +28,14 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   // getGadaring returns null for 404 and 403 (private) — both render as not found.
   if (!gadaring) notFound();
 
-  const [tickets, roles, pingPoints, assignees, myApps, reviews, user, bannerUrl] = await Promise.all([
+  const [tickets, roles, pingPoints, assignees, myApps, reviews, interest, user, bannerUrl] = await Promise.all([
     getTickets(id),
     getVolunteerConfig(id),
     getPingPoints(id),
     getAssignees(id),
     myApplications().catch(() => []),
     getEventReviews(id),
+    getInterestStatus(id),
     requireUser(),
     resolveMediaUrl(gadaring.bannerKey),
   ]);
@@ -47,6 +50,10 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   // Best-effort: hide the form if we can see the viewer's own (non-anonymous)
   // review already listed; the 409 guard still covers anonymous/other pages.
   const alreadyReviewed = reviews.reviews.some((r) => r.reviewer?.id === user.id);
+
+  // "Going" is derived from holding an active (non-cancelled) ticket — not a
+  // tappable toggle. Interested is only offered when you're not going.
+  const isGoing = !!gadaring.myPurchase && myPurchaseStatus !== "CANCELLED";
 
   const style = categoryStyle(gadaring.category);
   const Icon = style.icon;
@@ -77,6 +84,14 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
           <Pill tone="brand">{gadaring.isFree ? "Free entry" : "Paid"}</Pill>
           {roles.length > 0 && <Pill tone="volunteering">Volunteers needed</Pill>}
         </div>
+
+        {isGoing ? (
+          <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-attending">
+            <CheckCircle2 className="h-4 w-4" aria-hidden /> You&apos;re going
+          </p>
+        ) : (
+          <InterestToggle eventId={id} initialInterested={interest.interested} initialCount={interest.interestedCount} />
+        )}
       </header>
 
       <EventDetailTabs

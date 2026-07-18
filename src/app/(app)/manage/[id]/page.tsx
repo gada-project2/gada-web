@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, MapPin, Ticket, Users, HeartHandshake, ScanLine, UserCheck } from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin, Ticket, Users, HeartHandshake, ScanLine, UserCheck, Star } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { canConvene } from "@/lib/auth/capabilities";
 import { getMyGadaring, getMyTickets, getMyPingPoints, getMyVolunteerConfig, listAssignees } from "@/lib/api/manage";
+import { getInterestStatus } from "@/lib/api/interest";
 import { resolveMediaUrl } from "@/lib/api/storage";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
@@ -41,11 +42,12 @@ export default async function ManageDetailPage({ params }: { params: Promise<{ i
   const gadaring = await getMyGadaring(id);
   if (!gadaring) notFound();
 
-  const [tickets, pingPoints, roles, assignees, bannerUrl] = await Promise.all([
+  const [tickets, pingPoints, roles, assignees, interest, bannerUrl] = await Promise.all([
     getMyTickets(id),
     getMyPingPoints(id),
     getMyVolunteerConfig(id),
     listAssignees(id),
+    getInterestStatus(id),
     resolveMediaUrl(gadaring.bannerKey),
   ]);
 
@@ -102,8 +104,9 @@ export default async function ManageDetailPage({ params }: { params: Promise<{ i
         <span aria-hidden>→</span>
       </Link>
 
-      {/* Live attendance — ticketsSold / checkedInCount come straight off the event response. */}
-      <section className="grid grid-cols-2 gap-3">
+      {/* Live attendance — ticketsSold / checkedInCount come straight off the
+          event response; interestedCount comes from the interest endpoint. */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Card className="space-y-1 p-4">
           <Ticket className="h-5 w-5 text-muted" aria-hidden />
           <p className="text-xl font-semibold text-ink">{gadaring.ticketsSold.toLocaleString()}</p>
@@ -115,6 +118,11 @@ export default async function ManageDetailPage({ params }: { params: Promise<{ i
           <p className="text-xs text-faint">
             {gadaring.ticketsSold > 0 ? `of ${gadaring.ticketsSold.toLocaleString()} checked in` : "Checked in"}
           </p>
+        </Card>
+        <Card className="space-y-1 p-4">
+          <Star className="h-5 w-5 text-muted" aria-hidden />
+          <p className="text-xl font-semibold text-ink">{interest.interestedCount.toLocaleString()}</p>
+          <p className="text-xs text-faint">Interested</p>
         </Card>
       </section>
 
