@@ -14,7 +14,7 @@ export function ResetForm({ initialEmail = "" }: { initialEmail?: string }) {
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<ResetValues>({
     resolver: zodResolver(resetSchema),
-    defaultValues: { email: initialEmail, otp: "", newPassword: "" },
+    defaultValues: { email: initialEmail, code: "", newPassword: "" },
   });
 
   if (done) {
@@ -39,9 +39,9 @@ export function ResetForm({ initialEmail = "" }: { initialEmail?: string }) {
       <form
         noValidate
         className="space-y-4"
-        onSubmit={handleSubmit(async ({ email, otp, newPassword }) => {
+        onSubmit={handleSubmit(async ({ email, code, newPassword }) => {
           setFormError(null);
-          const res = await resetPassword(email, otp, newPassword);
+          const res = await resetPassword(email, code, newPassword);
           if (!res.ok) { setFormError(res.error); return; }
           setDone(true);
         })}
@@ -50,8 +50,8 @@ export function ResetForm({ initialEmail = "" }: { initialEmail?: string }) {
         <FormField label="Email" htmlFor="email" error={errors.email?.message}>
           <Input id="email" type="email" autoComplete="email" placeholder="you@example.com" aria-invalid={!!errors.email} {...register("email")} />
         </FormField>
-        <FormField label="Reset code" htmlFor="otp" error={errors.otp?.message}>
-          <Input id="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" className="text-center tracking-[0.5em]" aria-invalid={!!errors.otp} {...register("otp")} />
+        <FormField label="Reset code" htmlFor="code" error={errors.code?.message}>
+          <Input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" className="text-center tracking-[0.5em]" aria-invalid={!!errors.code} {...register("code")} />
         </FormField>
         <FormField label="New password" htmlFor="newPassword" error={errors.newPassword?.message} hint="At least 8 characters.">
           <Input id="newPassword" type="password" autoComplete="new-password" placeholder="••••••••" aria-invalid={!!errors.newPassword} {...register("newPassword")} />

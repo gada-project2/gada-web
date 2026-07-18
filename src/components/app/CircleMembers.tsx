@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { ConfirmButton } from "@/components/app/ConfirmButton";
+import { UserSearch } from "@/components/app/UserSearch";
 import { useUser } from "@/app/(app)/user-context";
 import { addMemberAction, removeMemberAction, leaveCircleAction } from "@/lib/circles/actions";
-
-const inputClass = "h-10 w-full rounded-[10px] border border-hairline-strong bg-surface px-3 text-sm text-ink outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30";
+import type { UserSearchResult } from "@/lib/users/actions";
 
 export function CircleMembers({ circle }: { circle: Circle }) {
   const me = useUser();
@@ -20,16 +20,17 @@ export function CircleMembers({ circle }: { circle: Circle }) {
   const canInvite = isAdmin || circle.membersCanInvite === true;
 
   const [adding, setAdding] = useState(false);
-  const [userId, setUserId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function add() {
+  // Already in the circle (plus the viewer) — excluded from search results.
+  const excludeIds = [me.id, ...members.map((m) => m.userId ?? m.user?.id).filter((id): id is string => !!id)];
+
+  function addUser(user: UserSearchResult) {
     setError(null);
-    if (!userId.trim()) { setError("Enter a user ID."); return; }
     startTransition(async () => {
-      const res = await addMemberAction(circle.id, userId);
-      if (res.ok) { setAdding(false); setUserId(""); }
+      const res = await addMemberAction(circle.id, user.id);
+      if (res.ok) setAdding(false);
       else setError(res.error);
     });
   }
@@ -43,11 +44,11 @@ export function CircleMembers({ circle }: { circle: Circle }) {
 
       {adding && (
         <Card className="space-y-2 p-4">
-          <input className={inputClass} placeholder="User ID to add" value={userId} onChange={(e) => setUserId(e.target.value)} aria-label="User ID" />
+          <UserSearch onSelect={addUser} excludeIds={excludeIds} disabled={pending} autoFocus placeholder="Search people by name…" />
+          {pending && <p className="text-xs text-muted">Adding…</p>}
           {error && <p className="text-xs text-coral-ink" role="alert">{error}</p>}
-          <div className="flex gap-2">
-            <Button size="sm" onClick={add} disabled={pending}>{pending ? "Adding…" : "Add member"}</Button>
-            <Button size="sm" variant="ghost" onClick={() => setAdding(false)} disabled={pending}>Cancel</Button>
+          <div className="flex">
+            <Button size="sm" variant="ghost" onClick={() => { setAdding(false); setError(null); }} disabled={pending}>Cancel</Button>
           </div>
         </Card>
       )}

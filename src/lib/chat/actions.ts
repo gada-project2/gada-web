@@ -19,14 +19,16 @@ function fail(err: unknown): { ok: false; error: string } {
 }
 
 // ── History loaders (called by ChatThread's polling query) ──────────────────
+// The getters now return { messages, hasMore }; ChatThread consumes a bare
+// array, so hand it .messages (hasMore stays available on the API layer).
 export async function loadCircleMessages(circleId: string): Promise<ChatMessage[]> {
-  return getCircleMessages(circleId);
+  return (await getCircleMessages(circleId)).messages;
 }
 export async function loadGadaringChat(gadaringId: string): Promise<ChatMessage[]> {
-  return getGadaringChat(gadaringId);
+  return (await getGadaringChat(gadaringId)).messages;
 }
 export async function loadDirectThread(userId: string): Promise<ChatMessage[]> {
-  return getDirectThread(userId);
+  return (await getDirectThread(userId)).messages;
 }
 
 // ── Text send ───────────────────────────────────────────────────────────────

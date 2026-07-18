@@ -5,6 +5,7 @@ import { listIceContacts, getVolunteerProfile, getPrivacy } from "@/lib/api/acco
 import { IceContactsManager } from "@/components/app/settings/IceContactsManager";
 import { VolunteerProfileForm } from "@/components/app/settings/VolunteerProfileForm";
 import { PrivacyToggles } from "@/components/app/settings/PrivacyToggles";
+import { ChangePassword } from "@/components/app/settings/ChangePassword";
 import { DangerZone } from "@/components/app/settings/DangerZone";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ export default async function SettingsPage() {
       <IceContactsManager contacts={iceContacts} />
       <VolunteerProfileForm profile={volunteerProfile} />
       <PrivacyToggles privacy={privacy} />
+      <ChangePassword />
       <DangerZone />
     </div>
   );

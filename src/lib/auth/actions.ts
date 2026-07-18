@@ -98,13 +98,23 @@ export async function forgotPassword(email: string): Promise<ActionResult> {
   }
 }
 
-export async function resetPassword(email: string, otp: string, newPassword: string): Promise<ActionResult> {
+// POST /auth/reset-password requires { email, code, newPassword } (the OTP field
+// is `code`, not `otp`). Resetting revokes ALL refresh tokens for the account.
+export async function resetPassword(email: string, code: string, newPassword: string): Promise<ActionResult> {
   try {
-    await apiFetch("/auth/reset-password", { method: "POST", body: { email, otp, newPassword } });
+    await apiFetch("/auth/reset-password", { method: "POST", body: { email, code, newPassword } });
     return { ok: true, next: "/signin" };
   } catch (err) {
     return { ok: false, error: getAuthErrorMessage(err) };
   }
+}
+
+// After an authenticated user changes their own password, reset revokes this
+// session's refresh token too — clear the (now-stale) cookies and send them to
+// sign in again. redirect() throws NEXT_REDIRECT, so keep it outside try/catch.
+export async function endSessionForPasswordChange(): Promise<void> {
+  await clearSession();
+  redirect("/signin?reason=password-changed");
 }
 
 // Best-effort server-side revoke, then always clear cookies and go home.

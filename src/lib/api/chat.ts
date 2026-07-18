@@ -2,7 +2,7 @@ import "server-only";
 import { apiFetch } from "@/lib/api/client";
 import { getTokens } from "@/lib/auth/session";
 import { resolveMediaUrl } from "@/lib/api/storage";
-import type { ChatMessage, DmThread, Poll, PollResults, CreatePollDto, SendMessageDto } from "@/lib/api/types";
+import type { ChatMessage, DmThread, Poll, PollResults, CreatePollDto, SendMessageDto, ChatHistoryPage, UserRef } from "@/lib/api/types";
 
 // Text send is REST after all: POST /events/:id/chat, /circles/:id/messages,
 // /chat/direct/:userId (see send* below). History is still fetched over REST and
@@ -13,12 +13,23 @@ async function token() {
 }
 const enc = encodeURIComponent;
 
-function asArray<T>(data: unknown): T[] {
-  if (Array.isArray(data)) return data as T[];
-  if (data && typeof data === "object" && Array.isArray((data as { items?: unknown }).items)) {
-    return (data as { items: T[] }).items;
+// Message lists come back double-wrapped: apiFetch unwraps the outer envelope,
+// leaving { data: [...messages], hasMore, participants? }. So the list lives
+// under `.data` here — check that first; keep `.items` as a fallback for any
+// other endpoint shape.
+function asArray<T>(input: unknown): T[] {
+  if (Array.isArray(input)) return input as T[];
+  if (input && typeof input === "object") {
+    const obj = input as Record<string, unknown>;
+    if (Array.isArray(obj.data)) return obj.data as T[];
+    if (Array.isArray(obj.items)) return obj.items as T[];
   }
   return [];
+}
+
+// The paginated wrapper carries `hasMore`; default false when absent.
+function hasMoreOf(input: unknown): boolean {
+  return !!(input && typeof input === "object" && (input as { hasMore?: unknown }).hasMore);
 }
 
 // Resolve each message's sender avatar (private R2 key → signed URL) once per
@@ -37,20 +48,33 @@ async function withSenderAvatars(messages: ChatMessage[]): Promise<ChatMessage[]
 }
 
 // ── History reads (paginated server-side) ───────────────────────────────────
-export async function getCircleMessages(circleId: string): Promise<ChatMessage[]> {
-  return withSenderAvatars(asArray<ChatMessage>(await apiFetch<unknown>(`/circles/${enc(circleId)}/messages`, { token: await token() })));
+// Each returns { messages, hasMore } so future "load more" work has the flag —
+// it's no longer silently dropped.
+async function history(payload: unknown): Promise<ChatHistoryPage> {
+  return { messages: await withSenderAvatars(asArray<ChatMessage>(payload)), hasMore: hasMoreOf(payload) };
 }
 
-export async function getGadaringChat(gadaringId: string): Promise<ChatMessage[]> {
-  return withSenderAvatars(asArray<ChatMessage>(await apiFetch<unknown>(`/events/${enc(gadaringId)}/chat`, { token: await token() })));
+export async function getCircleMessages(circleId: string): Promise<ChatHistoryPage> {
+  return history(await apiFetch<unknown>(`/circles/${enc(circleId)}/messages`, { token: await token() }));
+}
+
+export async function getGadaringChat(gadaringId: string): Promise<ChatHistoryPage> {
+  return history(await apiFetch<unknown>(`/events/${enc(gadaringId)}/chat`, { token: await token() }));
 }
 
 export async function getDirectThreads(): Promise<DmThread[]> {
   return asArray<DmThread>(await apiFetch<unknown>(`/chat/direct`, { token: await token() }));
 }
 
-export async function getDirectThread(userId: string): Promise<ChatMessage[]> {
-  return withSenderAvatars(asArray<ChatMessage>(await apiFetch<unknown>(`/chat/direct/${enc(userId)}`, { token: await token() })));
+export async function getDirectThread(userId: string): Promise<ChatHistoryPage> {
+  return history(await apiFetch<unknown>(`/chat/direct/${enc(userId)}`, { token: await token() }));
+}
+
+// The DM thread payload also carries both participants' identities — used to
+// label the thread header. Returns [] if absent (e.g. a brand-new thread).
+export async function getDirectThreadParticipants(userId: string): Promise<UserRef[]> {
+  const payload = await apiFetch<{ participants?: UserRef[] }>(`/chat/direct/${enc(userId)}`, { token: await token() });
+  return Array.isArray(payload?.participants) ? payload.participants : [];
 }
 
 // ── Text send (REST) ────────────────────────────────────────────────────────

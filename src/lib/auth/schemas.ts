@@ -30,5 +30,6 @@ export type SignInValues = z.infer<typeof signInSchema>;
 export const forgotSchema = z.object({ email });
 export type ForgotValues = z.infer<typeof forgotSchema>;
 
-export const resetSchema = z.object({ email, otp, newPassword });
+// The reset endpoint's OTP field is `code`; reuse the 6-digit `otp` validator.
+export const resetSchema = z.object({ email, code: otp, newPassword });
 export type ResetValues = z.infer<typeof resetSchema>;

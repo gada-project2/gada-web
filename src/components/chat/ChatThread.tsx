@@ -14,9 +14,10 @@ import { cn } from "@/lib/utils";
 const POLL_INTERVAL_MS = 8000;
 
 export function ChatThread({
-  title, queryKey, loadMessages, onCreatePoll, onSend,
+  title, avatarUrl, queryKey, loadMessages, onCreatePoll, onSend,
 }: {
   title: string;
+  avatarUrl?: string | null; // optional header avatar (e.g. a DM recipient)
   queryKey: unknown[];
   loadMessages: () => Promise<ChatMessage[]>;
   onCreatePoll?: (dto: CreatePollDto) => Promise<{ ok: boolean; poll?: Poll; error?: string }>;
@@ -38,9 +39,15 @@ export function ChatThread({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-ink">{title}</h2>
-        <button onClick={() => refetch()} className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded" aria-label="Refresh messages">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {avatarUrl && (
+            // eslint-disable-next-line @next/next/no-img-element -- signed R2 URL, not an optimisable asset
+            <img src={avatarUrl} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+          )}
+          <h2 className="truncate text-sm font-semibold text-ink">{title}</h2>
+        </div>
+        <button onClick={() => refetch()} className="inline-flex shrink-0 items-center gap-1 text-xs text-muted hover:text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded" aria-label="Refresh messages">
           {isFetching ? <Spinner className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />} Refresh
         </button>
       </div>

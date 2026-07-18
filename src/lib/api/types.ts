@@ -50,7 +50,7 @@ export type SignInDto = { email: string; password: string };
 export type ForgotPasswordDto = { email: string };
 
 /** POST /auth/reset-password. */
-export type ResetPasswordDto = { email: string; otp: string; newPassword: string };
+export type ResetPasswordDto = { email: string; code: string; newPassword: string };
 
 /** POST /auth/refresh & /auth/logout — both take RefreshTokenDto. */
 export type RefreshTokenDto = { refreshToken: string };
@@ -424,6 +424,9 @@ export type ChatMessage = {
 
 /** POST body for the REST chat send endpoints (events/circles/DMs). */
 export type SendMessageDto = { content: string; type?: MessageType; mediaKey?: string };
+
+/** A page of chat history — the list plus the API's `hasMore` pagination flag. */
+export type ChatHistoryPage = { messages: ChatMessage[]; hasMore: boolean };
 
 export type DmThread = {
   id: string;
