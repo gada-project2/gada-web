@@ -45,7 +45,7 @@ export default async function ProfilePage() {
           <div className="flex items-center gap-3 rounded-[12px] bg-brand-tint px-4 py-3">
             <ShieldCheck className="h-5 w-5 shrink-0 text-brand-ink" aria-hidden />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-brand-ink">Want to host events?</p>
+              <p className="text-sm font-medium text-brand-ink">Want to host gadarings?</p>
               <p className="text-sm text-brand-ink/80">Verify your identity to become a convener.</p>
             </div>
             <ChevronRight className="h-5 w-5 shrink-0 text-brand-ink" aria-hidden />

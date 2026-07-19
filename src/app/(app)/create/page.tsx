@@ -5,7 +5,7 @@ import { HostingNotEnabled } from "@/components/app/HostingNotEnabled";
 import { CreateForm } from "./create-form";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Create event" };
+export const metadata: Metadata = { title: "Create gadaring" };
 
 export default async function CreatePage() {
   const user = await requireUser();

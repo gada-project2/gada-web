@@ -34,11 +34,11 @@ function mapError(err: unknown): CheckInResult {
         return { ok: false, status: "already", message: "Already checked in" };
       }
       if (code.includes("EVENT") || msg.includes("wrong") || msg.includes("does not belong") || msg.includes("mismatch")) {
-        return { ok: false, status: "wrong_event", message: "Ticket is for a different event" };
+        return { ok: false, status: "wrong_event", message: "Ticket is for a different gadaring" };
       }
       return { ok: false, status: "invalid", message: "Invalid or expired ticket" };
     }
-    if (err.status === 404) return { ok: false, status: "wrong_event", message: "Ticket or event not found" };
+    if (err.status === 404) return { ok: false, status: "wrong_event", message: "Ticket or gadaring not found" };
     if (err.status === 401 || err.status === 403) {
       return { ok: false, status: "error", message: "You're not authorised to check in for this event" };
     }

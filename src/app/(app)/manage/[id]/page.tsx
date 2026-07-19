@@ -18,7 +18,7 @@ import { AssigneeManager } from "@/components/app/manage/AssigneeManager";
 import { formatEventDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Manage event" };
+export const metadata: Metadata = { title: "Manage gadaring" };
 
 function statusPill(status: string) {
   if (status === "ONGOING") return <Pill tone="coral">Live</Pill>;
@@ -63,7 +63,7 @@ export default async function ManageDetailPage({ params }: { params: Promise<{ i
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <Link href="/manage" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/40 rounded">
-        <ArrowLeft className="h-4 w-4" aria-hidden /> Your events
+        <ArrowLeft className="h-4 w-4" aria-hidden /> Your gadarings
       </Link>
 
       {/* Header */}
@@ -82,7 +82,7 @@ export default async function ManageDetailPage({ params }: { params: Promise<{ i
         </div>
         {gadaring.status === "DRAFT" && (
           <p className="rounded-[12px] bg-invited-tint px-3.5 py-2.5 text-sm text-invited-ink">
-            Publishing submits this event for admin review (adminStatus becomes <strong>Pending</strong>). It appears in Discover once approved.
+            Publishing submits this gadaring for admin review (adminStatus becomes <strong>Pending</strong>). It appears in Discover once approved.
           </p>
         )}
       </header>

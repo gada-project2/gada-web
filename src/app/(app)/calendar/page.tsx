@@ -78,7 +78,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     <div className="space-y-5">
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Calendar</h1>
-        <p className="text-sm text-muted">Events across the dates you&apos;re viewing, colour-coded to you.</p>
+        <p className="text-sm text-muted">Gadarings across the dates you&apos;re viewing, colour-coded to you.</p>
       </header>
 
       {/* Controls */}
@@ -124,7 +124,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
       {truncated && (
         <p className="text-xs text-faint">
-          Showing the first {events.length} of {page.total} events in this range — narrow the range to see the rest.
+          Showing the first {events.length} of {page.total} gadarings in this range — narrow the range to see the rest.
         </p>
       )}
 

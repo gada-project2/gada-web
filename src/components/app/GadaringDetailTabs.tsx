@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Info, Ticket as TicketIcon, HeartHandshake, MapPin, Users, Calendar, Shirt, ScrollText, MessageSquare, Star } from "lucide-react";
-import type { Gadaring, TicketTier, VolunteerRole, PingPoint, Assignee, VolunteerApplicationStatus, EventReviewsPage } from "@/lib/api/types";
+import type { Gadaring, TicketTier, VolunteerRole, PingPoint, Assignee, VolunteerApplicationStatus, GadaringReviewsPage } from "@/lib/api/types";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
@@ -18,13 +18,13 @@ import { cn, formatNaira } from "@/lib/utils";
 
 type TabKey = "overview" | "tickets" | "volunteers" | "map" | "reviews" | "attendees" | "chat";
 
-export function EventDetailTabs({
+export function GadaringDetailTabs({
   gadaring, tickets, roles, pingPoints, assignees, myVolunteerStatus,
   reviews, canReview, alreadyReviewed, isConvener, myPurchaseStatus,
 }: {
   gadaring: Gadaring; tickets: TicketTier[]; roles: VolunteerRole[]; pingPoints: PingPoint[]; assignees: Assignee[];
   myVolunteerStatus?: VolunteerApplicationStatus | null;
-  reviews: EventReviewsPage; canReview: boolean; alreadyReviewed: boolean; isConvener: boolean;
+  reviews: GadaringReviewsPage; canReview: boolean; alreadyReviewed: boolean; isConvener: boolean;
   myPurchaseStatus?: string | null;
 }) {
   const [tab, setTab] = useState<TabKey>("overview");
@@ -73,7 +73,7 @@ export function EventDetailTabs({
         {tab === "map" && <MapPanel gadaring={gadaring} pingPoints={pingPoints} />}
         {tab === "reviews" && (
           <ReviewsPanel
-            eventId={gadaring.id}
+            gadaringId={gadaring.id}
             initial={reviews}
             canReview={canReview}
             alreadyReviewed={alreadyReviewed}
@@ -84,7 +84,7 @@ export function EventDetailTabs({
         {tab === "attendees" && <Attendees assignees={assignees} />}
         {tab === "chat" && (
           <ChatThread
-            title="Event chat"
+            title="Gadaring chat"
             queryKey={["gadaring-chat", gadaring.id]}
             loadMessages={() => loadGadaringChat(gadaring.id)}
             onSend={sendGadaringMessageAction.bind(null, gadaring.id)}
@@ -238,7 +238,7 @@ function Volunteers({ gadaring, roles, myVolunteerStatus }: { gadaring: Gadaring
         <Card className="flex items-center justify-between gap-3 p-4">
           <div>
             <p className="font-medium text-ink">Your application</p>
-            <p className="text-sm text-muted">You&apos;ve already applied to volunteer for this event.</p>
+            <p className="text-sm text-muted">You&apos;ve already applied to volunteer for this gadaring.</p>
           </div>
           {volunteerStatusPill(myVolunteerStatus)}
         </Card>

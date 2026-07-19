@@ -14,7 +14,7 @@ export function AppPreview() {
       {/* search */}
       <div className="px-4 pb-3">
         <div className="flex h-9 items-center gap-2 rounded-full border border-hairline-strong bg-surface px-3 text-xs text-faint">
-          <Search className="h-3.5 w-3.5" /> Search events
+          <Search className="h-3.5 w-3.5" /> Search gadarings
         </div>
       </div>
 

@@ -22,7 +22,7 @@ export function VolunteerRoleManager({ gadaringId, roles }: { gadaringId: string
       {roles.length === 0 && !adding && (
         <EmptyState
           title="No volunteer roles yet"
-          description="Initialise volunteering for this event, then add the roles you're recruiting for."
+          description="Initialise volunteering for this gadaring, then add the roles you're recruiting for."
           action={<InitButton gadaringId={gadaringId} />}
         />
       )}

@@ -26,15 +26,15 @@ export default async function VolunteeringPage() {
     <div className="space-y-6">
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Volunteering</h1>
-        <p className="text-sm text-muted">Your volunteer applications across events.</p>
+        <p className="text-sm text-muted">Your volunteer applications across gadarings.</p>
       </header>
 
       {applications.length === 0 ? (
         <EmptyState
           icon={HeartHandshake}
           title="No applications yet"
-          description="Find an event recruiting volunteers and apply from its Volunteers tab."
-          action={<ButtonLink href="/discover" size="sm">Browse events</ButtonLink>}
+          description="Find a gadaring recruiting volunteers and apply from its Volunteers tab."
+          action={<ButtonLink href="/discover" size="sm">Browse gadarings</ButtonLink>}
         />
       ) : (
         <div className="space-y-3">
@@ -43,7 +43,7 @@ export default async function VolunteeringPage() {
             const inner = (
               <Card className="flex items-center justify-between gap-3 p-4 transition-colors hover:border-hairline-strong">
                 <div className="min-w-0">
-                  <h3 className="line-clamp-1 font-semibold text-ink">{a.gadaring?.name ?? "Event"}</h3>
+                  <h3 className="line-clamp-1 font-semibold text-ink">{a.gadaring?.name ?? "Gadaring"}</h3>
                   <p className="text-sm text-muted">
                     {a.volunteerRole?.roleName ?? "Volunteer"}
                     {a.gadaring?.startDate ? ` · ${formatEventDateShort(a.gadaring.startDate)}` : ""}

@@ -26,7 +26,7 @@ function distanceLabel(g: Gadaring): string | null {
   return g.distance < 1 ? "<1 km away" : `${Math.round(g.distance)} km away`;
 }
 
-export function EventCard({ gadaring, bannerUrl }: { gadaring: Gadaring; bannerUrl?: string | null }) {
+export function GadaringCard({ gadaring, bannerUrl }: { gadaring: Gadaring; bannerUrl?: string | null }) {
   const style = categoryStyle(gadaring.category);
   const Icon = style.icon;
   const isLive = gadaring.status === "ONGOING";

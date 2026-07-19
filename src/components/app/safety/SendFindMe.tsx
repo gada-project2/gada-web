@@ -42,7 +42,7 @@ export function SendFindMe() {
         <FormField label="Contact user ID" htmlFor="receiverId">
           <Input id="receiverId" value={receiverId} onChange={(e) => setReceiverId(e.target.value)} placeholder="usr_…" />
         </FormField>
-        <FormField label="Event ID" htmlFor="gadaringId" hint="Optional — adds “at this event” context">
+        <FormField label="Gadaring ID" htmlFor="gadaringId" hint="Optional — adds “at this gadaring” context">
           <Input id="gadaringId" value={gadaringId} onChange={(e) => setGadaringId(e.target.value)} placeholder="gad_…" />
         </FormField>
         <div className="flex items-center gap-3">

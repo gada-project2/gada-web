@@ -16,7 +16,7 @@ export function ManageActions({ id, status }: { id: string; status: GadaringStat
         <ConfirmButton label="Publish" confirmLabel="Publish now" onConfirm={() => publishAction(id)} />
       )}
       {canCancel && (
-        <ConfirmButton label="Cancel event" variant="secondary" confirmLabel="Yes, cancel" onConfirm={() => cancelAction(id)} />
+        <ConfirmButton label="Cancel gadaring" variant="secondary" confirmLabel="Yes, cancel" onConfirm={() => cancelAction(id)} />
       )}
       <RepeatControl id={id} />
     </div>

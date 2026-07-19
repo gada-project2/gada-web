@@ -4,7 +4,7 @@ import { listGadarings, getTrending } from "@/lib/api/gadarings";
 import { resolveMediaUrl } from "@/lib/api/storage";
 import type { Gadaring, GadaringFilters, GadaringCategory, TicketKind } from "@/lib/api/types";
 import { GADARING_CATEGORIES } from "@/lib/api/types";
-import { EventCard } from "@/components/app/EventCard";
+import { GadaringCard } from "@/components/app/GadaringCard";
 import { DiscoverFilters } from "@/components/app/DiscoverFilters";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ButtonLink } from "@/components/ui/Button";
@@ -97,25 +97,25 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
             <Flame className="h-5 w-5 text-coral" aria-hidden /> Trending near you
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {trending.slice(0, 6).map((g) => <EventCard key={g.id} gadaring={g} bannerUrl={bannerUrls.get(g.id)} />)}
+            {trending.slice(0, 6).map((g) => <GadaringCard key={g.id} gadaring={g} bannerUrl={bannerUrls.get(g.id)} />)}
           </div>
         </section>
       )}
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-ink">{q ? `Results for “${q}”` : filters.lat !== undefined ? "Near you" : "All events"}</h2>
+        <h2 className="text-lg font-semibold text-ink">{q ? `Results for “${q}”` : filters.lat !== undefined ? "Near you" : "All gadarings"}</h2>
 
         {items.length === 0 ? (
           <EmptyState
             icon={CalendarX}
-            title="No events found"
+            title="No gadarings found"
             description={q ? "Try a different search, or clear your filters." : "Try adjusting your filters or check back soon."}
             action={<ButtonLink href="/discover" variant="secondary" size="sm">Clear filters</ButtonLink>}
           />
         ) : (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((g) => <EventCard key={g.id} gadaring={g} bannerUrl={bannerUrls.get(g.id)} />)}
+              {items.map((g) => <GadaringCard key={g.id} gadaring={g} bannerUrl={bannerUrls.get(g.id)} />)}
             </div>
 
             {!q && totalPages > 1 && (

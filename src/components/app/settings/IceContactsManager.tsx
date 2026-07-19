@@ -58,7 +58,7 @@ export function IceContactsManager({ contacts }: { contacts: IceContact[] }) {
       {atMax && !adding && <p className="text-xs text-muted">You&apos;ve reached the maximum of {MAX} contacts. Remove one to add another.</p>}
 
       {contacts.length === 0 && !adding ? (
-        <EmptyState icon={ShieldPlus} title="No emergency contacts" description="Add a trusted contact for peace of mind at events." />
+        <EmptyState icon={ShieldPlus} title="No emergency contacts" description="Add a trusted contact for peace of mind at gadarings." />
       ) : (
         <div className="space-y-2">
           {contacts.map((c) => <IceRow key={c.id} contact={c} />)}

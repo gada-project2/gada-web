@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Star, MessageSquareReply, ChevronDown, ChevronLeft, ChevronRight, ShieldCheck } from "lucide-react";
-import type { EventReview, EventReviewsPage, CreateReviewDto } from "@/lib/api/types";
+import type { GadaringReview, GadaringReviewsPage, CreateReviewDto } from "@/lib/api/types";
 import { StarRating } from "@/components/app/StarRating";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -14,17 +14,17 @@ const fieldClass =
   "w-full rounded-[12px] border border-hairline-strong bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30";
 
 type Props = {
-  eventId: string;
-  initial: EventReviewsPage;
+  gadaringId: string;
+  initial: GadaringReviewsPage;
   canReview: boolean;
   alreadyReviewed: boolean;
   isConvener: boolean;
   myPurchaseStatus?: string | null;
 };
 
-export function ReviewsPanel({ eventId, initial, canReview, alreadyReviewed, isConvener, myPurchaseStatus }: Props) {
+export function ReviewsPanel({ gadaringId, initial, canReview, alreadyReviewed, isConvener, myPurchaseStatus }: Props) {
   const summary = initial.summary;
-  const [reviews, setReviews] = useState<EventReview[]>(initial.reviews);
+  const [reviews, setReviews] = useState<GadaringReview[]>(initial.reviews);
   const [meta, setMeta] = useState(initial.meta);
   const [paging, startPaging] = useTransition();
 
@@ -34,7 +34,7 @@ export function ReviewsPanel({ eventId, initial, canReview, alreadyReviewed, isC
   function goToPage(page: number) {
     if (page < 1 || page > totalPages || page === meta.page) return;
     startPaging(async () => {
-      const next = await loadEventReviews(eventId, page);
+      const next = await loadEventReviews(gadaringId, page);
       setReviews(next.reviews);
       setMeta(next.meta);
     });
@@ -75,14 +75,14 @@ export function ReviewsPanel({ eventId, initial, canReview, alreadyReviewed, isC
 
       {/* 2 · Write a review (or an explanatory note) */}
       {canReview && !alreadyReviewed ? (
-        <WriteReview eventId={eventId} />
+        <WriteReview gadaringId={gadaringId} />
       ) : alreadyReviewed ? (
         <p className="flex items-center gap-2 rounded-[12px] bg-brand-tint px-3.5 py-2.5 text-sm text-brand-ink">
-          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden /> Thanks — you&apos;ve reviewed this event.
+          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden /> Thanks — you&apos;ve reviewed this gadaring.
         </p>
       ) : myPurchaseStatus && myPurchaseStatus !== "CHECKED_IN" ? (
         <p className="rounded-[12px] bg-hairline/60 px-3.5 py-2.5 text-sm text-muted">
-          You can leave a review once you&apos;ve checked in at the event.
+          You can leave a review once you&apos;ve checked in at the gadaring.
         </p>
       ) : null}
 
@@ -90,7 +90,7 @@ export function ReviewsPanel({ eventId, initial, canReview, alreadyReviewed, isC
       {reviews.length > 0 && (
         <ul className={cn("space-y-3", paging && "opacity-60")}>
           {reviews.map((r) => (
-            <ReviewItem key={r.id} eventId={eventId} review={r} isConvener={isConvener} />
+            <ReviewItem key={r.id} gadaringId={gadaringId} review={r} isConvener={isConvener} />
           ))}
         </ul>
       )}
@@ -121,7 +121,7 @@ export function ReviewsPanel({ eventId, initial, canReview, alreadyReviewed, isC
   );
 }
 
-function SubAverages({ summary }: { summary: EventReviewsPage["summary"] }) {
+function SubAverages({ summary }: { summary: GadaringReviewsPage["summary"] }) {
   const parts = [
     ["Organisation", summary.avgOrganisation],
     ["Venue", summary.avgVenue],
@@ -145,7 +145,7 @@ const SUB_FIELDS: { key: keyof CreateReviewDto; label: string }[] = [
   { key: "safetyRating", label: "Safety" },
 ];
 
-function WriteReview({ eventId }: { eventId: string }) {
+function WriteReview({ gadaringId }: { gadaringId: string }) {
   const router = useRouter();
   const [overall, setOverall] = useState(0);
   const [subs, setSubs] = useState<Record<string, number>>({});
@@ -166,7 +166,7 @@ function WriteReview({ eventId }: { eventId: string }) {
     const text = body.trim();
     if (text) dto.body = text;
     startTransition(async () => {
-      const res = await submitReviewAction(eventId, dto);
+      const res = await submitReviewAction(gadaringId, dto);
       if (res.ok) router.refresh();
       else setError(res.error);
     });
@@ -232,7 +232,7 @@ function WriteReview({ eventId }: { eventId: string }) {
   );
 }
 
-function ReviewItem({ eventId, review, isConvener }: { eventId: string; review: EventReview; isConvener: boolean }) {
+function ReviewItem({ gadaringId, review, isConvener }: { gadaringId: string; review: GadaringReview; isConvener: boolean }) {
   const anonymous = review.isAnonymous || !review.reviewer;
   const name = anonymous ? "Anonymous" : (review.reviewer?.displayName?.trim() || "Attendee");
   const initial = anonymous ? "?" : name.charAt(0).toUpperCase();
@@ -276,13 +276,13 @@ function ReviewItem({ eventId, review, isConvener }: { eventId: string; review: 
           </div>
         )}
 
-        {isConvener && !review.convenerReply && <ReplyForm eventId={eventId} reviewId={review.id} />}
+        {isConvener && !review.convenerReply && <ReplyForm gadaringId={gadaringId} reviewId={review.id} />}
       </Card>
     </li>
   );
 }
 
-function ReplyForm({ eventId, reviewId }: { eventId: string; reviewId: string }) {
+function ReplyForm({ gadaringId, reviewId }: { gadaringId: string; reviewId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [reply, setReply] = useState("");
@@ -292,7 +292,7 @@ function ReplyForm({ eventId, reviewId }: { eventId: string; reviewId: string })
   function submit() {
     setError(null);
     startTransition(async () => {
-      const res = await replyToReviewAction(eventId, reviewId, reply);
+      const res = await replyToReviewAction(gadaringId, reviewId, reply);
       if (res.ok) { setOpen(false); setReply(""); router.refresh(); }
       else setError(res.error);
     });

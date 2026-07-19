@@ -25,7 +25,7 @@ const SIDE_NAV: NavItem[] = [
   { href: "/tickets", label: "Tickets", icon: Ticket },
   { href: "/messages", label: "Messages", icon: MessagesSquare },
   { href: "/circles", label: "Circles", icon: Users },
-  { href: "/manage", label: "My events", icon: CalendarCheck, convenerOnly: true },
+  { href: "/manage", label: "My gadarings", icon: CalendarCheck, convenerOnly: true },
   { href: "/vendors", label: "Vendors", icon: Store },
   { href: "/safety", label: "Safety", icon: ShieldAlert },
   { href: "/volunteering", label: "Volunteering", icon: HeartHandshake },
@@ -47,7 +47,7 @@ const BASE_TABS: NavItem[] = [
 const CONVENER_TABS: NavItem[] = [
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/tickets", label: "Tickets", icon: Ticket },
-  { href: "/manage", label: "My events", icon: CalendarCheck },
+  { href: "/manage", label: "My gadarings", icon: CalendarCheck },
   { href: "/profile", label: "Profile", icon: User },
 ];
 

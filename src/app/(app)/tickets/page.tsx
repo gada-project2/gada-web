@@ -53,8 +53,8 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         <EmptyState
           icon={TicketIcon}
           title={tab === "upcoming" ? "No upcoming tickets" : "No past tickets"}
-          description={tab === "upcoming" ? "When you get a ticket, it'll show up here." : "Tickets from events that have ended will appear here."}
-          action={tab === "upcoming" ? <ButtonLink href="/discover" size="sm">Browse events</ButtonLink> : undefined}
+          description={tab === "upcoming" ? "When you get a ticket, it'll show up here." : "Tickets from gadarings that have ended will appear here."}
+          action={tab === "upcoming" ? <ButtonLink href="/discover" size="sm">Browse gadarings</ButtonLink> : undefined}
         />
       ) : (
         <div className="space-y-3">

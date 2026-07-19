@@ -14,9 +14,9 @@ const enc = encodeURIComponent;
  * The event/gadaring response carries neither field, so this is the source of
  * truth for the toggle state and the count. Degrades to zero on failure.
  */
-export async function getInterestStatus(eventId: string): Promise<InterestStatus> {
+export async function getInterestStatus(gadaringId: string): Promise<InterestStatus> {
   try {
-    return await apiFetch<InterestStatus>(`/events/${enc(eventId)}/interest/status`, { token: await token() });
+    return await apiFetch<InterestStatus>(`/events/${enc(gadaringId)}/interest/status`, { token: await token() });
   } catch {
     return { interested: false, interestedCount: 0 };
   }
@@ -26,13 +26,13 @@ export async function getInterestStatus(eventId: string): Promise<InterestStatus
  * POST (mark) or DELETE (unmark) /events/:id/interest. Both return the updated
  * status; if the body is ever missing a field, re-read the authoritative status.
  */
-export async function setInterest(eventId: string, interested: boolean): Promise<InterestStatus> {
-  const res = await apiFetch<Partial<InterestStatus>>(`/events/${enc(eventId)}/interest`, {
+export async function setInterest(gadaringId: string, interested: boolean): Promise<InterestStatus> {
+  const res = await apiFetch<Partial<InterestStatus>>(`/events/${enc(gadaringId)}/interest`, {
     method: interested ? "POST" : "DELETE",
     token: await token(),
   });
   if (typeof res?.interested === "boolean" && typeof res?.interestedCount === "number") {
     return res as InterestStatus;
   }
-  return getInterestStatus(eventId);
+  return getInterestStatus(gadaringId);
 }

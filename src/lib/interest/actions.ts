@@ -8,14 +8,14 @@ export type InterestResult =
   | { ok: false; error: string };
 
 /** Toggle the viewer's interest in an event. `interested` is the desired state. */
-export async function setInterestAction(eventId: string, interested: boolean): Promise<InterestResult> {
+export async function setInterestAction(gadaringId: string, interested: boolean): Promise<InterestResult> {
   try {
-    const status: InterestStatus = await setInterest(eventId, interested);
-    revalidatePath(`/events/${eventId}`);
+    const status: InterestStatus = await setInterest(gadaringId, interested);
+    revalidatePath(`/events/${gadaringId}`);
     return { ok: true, interested: status.interested, interestedCount: status.interestedCount };
   } catch (err) {
     if (err instanceof ApiError) {
-      if (err.code === "ALREADY_GOING") return { ok: false, error: "You already have a ticket for this event." };
+      if (err.code === "ALREADY_GOING") return { ok: false, error: "You already have a ticket for this gadaring." };
       return { ok: false, error: err.message || "Couldn't update. Please try again." };
     }
     return { ok: false, error: "Something went wrong. Please try again." };

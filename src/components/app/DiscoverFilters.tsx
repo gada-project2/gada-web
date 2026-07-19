@@ -76,8 +76,8 @@ export function DiscoverFilters() {
       >
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" aria-hidden />
         <Input
-          aria-label="Search events"
-          placeholder="Search events"
+          aria-label="Search gadarings"
+          placeholder="Search gadarings"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="pl-9"

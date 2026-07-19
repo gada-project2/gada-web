@@ -76,9 +76,9 @@ export function ReturnPoller({ reference }: { reference: string }) {
       <Wrap>
         <XCircle className="h-10 w-10 text-coral" aria-hidden />
         <h1 className="text-xl font-semibold text-ink">Payment didn&apos;t go through</h1>
-        <p className="text-sm text-muted">No charge was completed. You can try again from the event.</p>
+        <p className="text-sm text-muted">No charge was completed. You can try again from the gadaring.</p>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <ButtonLink href="/discover">Browse events</ButtonLink>
+          <ButtonLink href="/discover">Browse gadarings</ButtonLink>
           <ButtonLink href="/tickets" variant="secondary">My tickets</ButtonLink>
         </div>
       </Wrap>

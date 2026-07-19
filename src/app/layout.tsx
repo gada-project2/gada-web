@@ -5,7 +5,7 @@ import { Providers } from "./providers";
 const inter = Inter({ subsets: ["latin"], weight: ["400","500","600"], variable: "--font-inter", display: "swap" });
 export const metadata: Metadata = {
   title: { default: "gada — let's gather", template: "%s · gada" },
-  description: "Discover, attend and host events safely. Let's gather.",
+  description: "Discover, attend and host gadarings safely. Let's gather.",
   metadataBase: new URL("https://gadaapp.com"),
   openGraph: { title: "gada", description: "Let's gather.", type: "website" },
 };

@@ -45,7 +45,7 @@ const tierSchema = z.object({
 
 const schema = z
   .object({
-    name: z.string().min(3, "Give your event a name"),
+    name: z.string().min(3, "Give your gadaring a name"),
     category: z.enum(["MUSIC", "TECH", "COMMUNITY", "PARTY", "SPORT", "ARTS", "FOOD", "BUSINESS", "EDUCATION", "FAITH", "OTHER"]),
     visibility: z.enum(["PUBLIC", "PRIVATE"]),
     description: z.string().optional(),
@@ -82,7 +82,7 @@ function numOrUndef(s?: string): number | undefined {
 }
 
 const NO_LOCATION_WARNING =
-  "We couldn't pinpoint this address on the map. Your event will still be created, but won't appear in map/nearby searches until you add a location manually from the manage page.";
+  "We couldn't pinpoint this address on the map. Your gadaring will still be created, but won't appear in map/nearby searches until you add a location manually from the manage page.";
 
 export function CreateForm() {
   const router = useRouter();
@@ -139,12 +139,12 @@ export function CreateForm() {
               <MapPinOff className="h-5 w-5" aria-hidden />
             </span>
             <div className="space-y-1">
-              <h2 className="text-base font-semibold text-ink">Event created — location not mapped</h2>
+              <h2 className="text-base font-semibold text-ink">Gadaring created — location not mapped</h2>
               <p className="text-sm text-muted">{NO_LOCATION_WARNING}</p>
             </div>
           </div>
           <div className="flex justify-end">
-            <ButtonLink href={`/manage/${createdWithoutLocation}`}>Continue to your event</ButtonLink>
+            <ButtonLink href={`/manage/${createdWithoutLocation}`}>Continue to your gadaring</ButtonLink>
           </div>
         </Card>
       </div>
@@ -229,7 +229,7 @@ export function CreateForm() {
 
           {step === 0 && (
             <>
-              <FormField label="Event name" htmlFor="name" error={errors.name?.message}>
+              <FormField label="Gadaring name" htmlFor="name" error={errors.name?.message}>
                 <Input id="name" placeholder="Abuja Jazz Night" aria-invalid={!!errors.name} {...register("name")} />
               </FormField>
               <FormField label="Category" htmlFor="category" error={errors.category?.message}>
@@ -250,8 +250,8 @@ export function CreateForm() {
                 <span className="block text-sm font-medium text-ink">Banner image</span>
                 <ImageUpload
                   type="banner"
-                  alt="Event banner preview"
-                  label="Upload event banner"
+                  alt="Gadaring banner preview"
+                  label="Upload gadaring banner"
                   onUploaded={onBannerUploaded}
                   onRemove={bannerKey ? onBannerRemoved : undefined}
                 />
@@ -280,7 +280,7 @@ export function CreateForm() {
                   <Input id="longitude" inputMode="decimal" placeholder="7.3986" {...register("longitude")} />
                 </FormField>
               </div>
-              <p className="text-xs text-faint">Tip: a lat/long lets your event show up in &ldquo;near me&rdquo; searches. You can add map ping points after creating.</p>
+              <p className="text-xs text-faint">Tip: a lat/long lets your gadaring show up in &ldquo;near me&rdquo; searches. You can add map ping points after creating.</p>
             </>
           )}
 
@@ -346,7 +346,7 @@ export function CreateForm() {
                     </div>
                   </Card>
                 ))}
-                {isFree && <p className="text-xs text-faint">Free events: every tier is priced at ₦0.</p>}
+                {isFree && <p className="text-xs text-faint">Free gadarings: every tier is priced at ₦0.</p>}
               </div>
             </>
           )}

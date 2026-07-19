@@ -6,9 +6,9 @@ export default function ManageNotFound() {
   return (
     <EmptyState
       icon={CalendarX}
-      title="Event not found"
-      description="This event doesn't exist or isn't yours to manage."
-      action={<ButtonLink href="/manage" size="sm">Your events</ButtonLink>}
+      title="Gadaring not found"
+      description="This gadaring doesn't exist or isn't yours to manage."
+      action={<ButtonLink href="/manage" size="sm">Your gadarings</ButtonLink>}
     />
   );
 }

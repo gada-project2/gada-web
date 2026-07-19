@@ -7,7 +7,7 @@ export default function ManageError({ reset }: { error: Error; reset: () => void
   return (
     <EmptyState
       icon={TriangleAlert}
-      title="Couldn't load your events"
+      title="Couldn't load your gadarings"
       description="Something went wrong. Please try again."
       action={<Button variant="secondary" size="sm" onClick={reset}>Try again</Button>}
     />

@@ -10,7 +10,7 @@ type RelMap = Map<string, Rel>;
 const relFor = (g: Gadaring, rels: RelMap): Rel => rels.get(g.id) ?? "discoverable";
 
 // ── Event chip → links to the event detail page ──────────────────────────────
-function EventChip({ event, rel, withTime }: { event: Gadaring; rel: Rel; withTime?: boolean }) {
+function GadaringChip({ event, rel, withTime }: { event: Gadaring; rel: Rel; withTime?: boolean }) {
   const s = REL_STYLE[rel];
   return (
     <Link
@@ -83,7 +83,7 @@ export function MonthView({
               {/* sm+ : full chips, capped with a "+N more" link to the day view. */}
               <div className="hidden flex-col gap-1 sm:flex">
                 {events.slice(0, 3).map((e) => (
-                  <EventChip key={e.id} event={e} rel={relFor(e, rels)} />
+                  <GadaringChip key={e.id} event={e} rel={relFor(e, rels)} />
                 ))}
                 {events.length > 3 && (
                   <Link
@@ -125,7 +125,7 @@ export function WeekView({
               <div className="flex min-h-[8rem] flex-col gap-1 p-1.5">
                 {events.length === 0
                   ? <span className="px-1 py-2 text-center text-[11px] text-faint">—</span>
-                  : events.map((e) => <EventChip key={e.id} event={e} rel={relFor(e, rels)} withTime />)}
+                  : events.map((e) => <GadaringChip key={e.id} event={e} rel={relFor(e, rels)} withTime />)}
               </div>
             </div>
           );
@@ -144,7 +144,7 @@ export function DayView({ day, events, rels }: { day: Ymd; events: Gadaring[]; r
         <p className="text-sm font-semibold text-ink">{dayTitle(day)}</p>
       </div>
       {sorted.length === 0 ? (
-        <p className="px-4 py-10 text-center text-sm text-muted">No events on this day.</p>
+        <p className="px-4 py-10 text-center text-sm text-muted">No gadarings on this day.</p>
       ) : (
         <ul className="divide-y divide-hairline">
           {sorted.map((e) => {

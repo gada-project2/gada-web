@@ -68,7 +68,7 @@ export function BannerManager({
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold text-ink">Banner</h2>
-          <p className="text-sm text-muted">The cover image shown on your event page.</p>
+          <p className="text-sm text-muted">The cover image shown on your gadaring page.</p>
         </div>
         {saved && (
           <span className="inline-flex items-center gap-1 text-sm text-brand-ink">
@@ -79,8 +79,8 @@ export function BannerManager({
       <ImageUpload
         type="banner"
         initialUrl={initialUrl}
-        alt="Event banner"
-        label="Upload event banner"
+        alt="Gadaring banner"
+        label="Upload gadaring banner"
         disabled={pending}
         onUploaded={onUploaded}
         onRemove={bannerKey ? onRemoved : undefined}

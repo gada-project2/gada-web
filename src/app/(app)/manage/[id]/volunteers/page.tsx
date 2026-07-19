@@ -29,7 +29,7 @@ export default async function ManageVolunteersPage({ params }: { params: Promise
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <Link href={`/manage/${id}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/40 rounded">
-        <ArrowLeft className="h-4 w-4" aria-hidden /> Back to event
+        <ArrowLeft className="h-4 w-4" aria-hidden /> Back to gadaring
       </Link>
 
       <header className="space-y-1">

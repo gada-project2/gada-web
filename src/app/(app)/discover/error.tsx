@@ -7,8 +7,8 @@ export default function DiscoverError({ reset }: { error: Error; reset: () => vo
   return (
     <EmptyState
       icon={TriangleAlert}
-      title="Couldn't load events"
-      description="Something went wrong fetching events. Please try again."
+      title="Couldn't load gadarings"
+      description="Something went wrong fetching gadarings. Please try again."
       action={<Button variant="secondary" size="sm" onClick={reset}>Try again</Button>}
     />
   );

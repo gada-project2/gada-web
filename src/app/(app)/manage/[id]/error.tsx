@@ -21,7 +21,7 @@ export default function ManageDetailError({
     <div className="space-y-4">
       <EmptyState
         icon={TriangleAlert}
-        title="Couldn't load this event"
+        title="Couldn't load this gadaring"
         description="Something went wrong, or you may not have access to manage it."
         action={<Button variant="secondary" size="sm" onClick={reset}>Try again</Button>}
       />

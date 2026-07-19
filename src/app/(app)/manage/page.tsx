@@ -13,7 +13,7 @@ import { HostingNotEnabled } from "@/components/app/HostingNotEnabled";
 import { formatEventDateShort } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Manage events" };
+export const metadata: Metadata = { title: "Manage gadarings" };
 
 const GROUPS: { status: GadaringStatus; label: string }[] = [
   { status: "DRAFT", label: "Drafts" },
@@ -53,7 +53,7 @@ export default async function ManagePage() {
     <div className="space-y-8">
       <header className="flex items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Your events</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">Your gadarings</h1>
           <p className="text-sm text-muted">Create, publish and manage your gadarings.</p>
         </div>
         <ButtonLink href="/create" size="sm"><CalendarPlus className="h-4 w-4" /> Create</ButtonLink>
@@ -62,9 +62,9 @@ export default async function ManagePage() {
       {all.length === 0 ? (
         <EmptyState
           icon={CalendarPlus}
-          title="No events yet"
+          title="No gadarings yet"
           description="Create your first gadaring — it saves as a draft until you publish."
-          action={<ButtonLink href="/create" size="sm">Create event</ButtonLink>}
+          action={<ButtonLink href="/create" size="sm">Create gadaring</ButtonLink>}
         />
       ) : (
         GROUPS.map(({ status, label }) => {

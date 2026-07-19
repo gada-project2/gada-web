@@ -2,7 +2,7 @@ import "server-only";
 import { apiFetch, apiList, apiRaw, ApiError } from "@/lib/api/client";
 import type {
   Gadaring, GadaringFilters, Paginated, TicketTier, PingPoint, VolunteerRole, Assignee,
-  EventReview, ReviewSummary, EventReviewsPage,
+  GadaringReview, ReviewSummary, GadaringReviewsPage,
 } from "@/lib/api/types";
 
 const EMPTY_SUMMARY: ReviewSummary = {
@@ -70,13 +70,13 @@ export async function getGadaring(id: string): Promise<Gadaring | null> {
 export async function getEventReviews(
   id: string,
   params?: { page?: number; perPage?: number },
-): Promise<EventReviewsPage> {
+): Promise<GadaringReviewsPage> {
   const q = new URLSearchParams();
   if (params?.page) q.set("page", String(params.page));
   if (params?.perPage) q.set("perPage", String(params.perPage));
   const suffix = q.toString() ? `?${q}` : "";
   try {
-    const env = await apiRaw<{ data?: EventReview[]; summary?: ReviewSummary; meta?: EventReviewsPage["meta"] }>(
+    const env = await apiRaw<{ data?: GadaringReview[]; summary?: ReviewSummary; meta?: GadaringReviewsPage["meta"] }>(
       `/events/${id}/reviews${suffix}`,
     );
     const reviews = env.data ?? [];

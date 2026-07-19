@@ -649,7 +649,7 @@ export type RespondFindMeDto = { action: FindMeAction };
 // ── Event reviews (ratings) ─────────────────────────────────────────────────
 // GET /events/:id/reviews [public]. The list item's author lives under
 // `reviewer` (null when the review is anonymous — never leak identity then).
-export type EventReview = {
+export type GadaringReview = {
   id: string;
   overallRating: number;
   orgRating: number | null;
@@ -676,8 +676,8 @@ export type ReviewSummary = {
 };
 
 /** Normalised return of getEventReviews() — list + global summary + page meta. */
-export type EventReviewsPage = {
-  reviews: EventReview[];
+export type GadaringReviewsPage = {
+  reviews: GadaringReview[];
   summary: ReviewSummary;
   meta: { page: number; perPage: number; total: number };
 };

@@ -31,7 +31,7 @@ export function PrivacyToggles({ privacy }: { privacy: PrivacySettings }) {
       <Card className="divide-y divide-hairline p-0">
         <ToggleRow
           label="Marketing emails & updates"
-          description="Newsletters, event highlights and curated picks."
+          description="Newsletters, gadaring highlights and curated picks."
           checked={marketing}
           onChange={(v) => { setMarketing(v); update({ marketingConsent: v, functionalConsent: functional }, () => setMarketing(!v)); }}
         />

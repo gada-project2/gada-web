@@ -4,7 +4,7 @@ import { TriangleAlert } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 
-export default function EventError({
+export default function GadaringError({
   error,
   reset,
 }: {
@@ -14,14 +14,14 @@ export default function EventError({
   // Surface the real error — a swallowed render crash cost real diagnostic
   // time twice. Always log; show the detail inline in development.
   useEffect(() => {
-    console.error("[EventError]", error);
+    console.error("[GadaringError]", error);
   }, [error]);
 
   return (
     <div className="space-y-4">
       <EmptyState
         icon={TriangleAlert}
-        title="Couldn't load this event"
+        title="Couldn't load this gadaring"
         description="Something went wrong. Please try again."
         action={<Button variant="secondary" size="sm" onClick={reset}>Try again</Button>}
       />

@@ -37,7 +37,7 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Vendors</h1>
-          <p className="text-sm text-muted">Discover stalls, services and price lists from event vendors.</p>
+          <p className="text-sm text-muted">Discover stalls, services and price lists from gadaring vendors.</p>
         </div>
         <ButtonLink href="/vendors/me" variant="secondary" size="sm">
           <Store className="h-4 w-4" /> Your store

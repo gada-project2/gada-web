@@ -9,11 +9,11 @@ import { cn } from "@/lib/utils";
  * going (Going is derived from a ticket and rendered separately, not here).
  */
 export function InterestToggle({
-  eventId,
+  gadaringId,
   initialInterested,
   initialCount,
 }: {
-  eventId: string;
+  gadaringId: string;
   initialInterested: boolean;
   initialCount: number;
 }) {
@@ -25,7 +25,7 @@ export function InterestToggle({
   function toggle() {
     setError(null);
     startTransition(async () => {
-      const res = await setInterestAction(eventId, !interested);
+      const res = await setInterestAction(gadaringId, !interested);
       if (res.ok) {
         setInterested(res.interested);
         setCount(res.interestedCount);

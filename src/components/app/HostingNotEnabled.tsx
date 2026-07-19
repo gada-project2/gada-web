@@ -16,18 +16,18 @@ export function HostingNotEnabled({ detail }: { detail?: string }) {
         <h1 className="text-xl font-semibold tracking-tight text-ink">Become a convener</h1>
         <p className="text-sm text-muted">
           {detail ??
-            "Hosting gadarings requires a verified convener account. Verify your identity below to start creating events."}
+            "Hosting gadarings requires a verified convener account. Verify your identity below to start creating gadarings."}
         </p>
       </header>
 
       <p className="text-center text-sm text-muted">
-        To host events on gada, verify your identity below. This takes less than a minute and only needs to be done once.
+        To host gadarings on gada, verify your identity below. This takes less than a minute and only needs to be done once.
       </p>
 
       <ConvenerVerifyForm />
 
       <p className="text-center">
-        <ButtonLink href="/discover" variant="ghost" size="sm">Browse events instead</ButtonLink>
+        <ButtonLink href="/discover" variant="ghost" size="sm">Browse gadarings instead</ButtonLink>
       </p>
     </div>
   );

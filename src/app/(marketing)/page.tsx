@@ -11,7 +11,7 @@ import { AppPreview } from "@/components/mock/AppPreview";
 
 export const metadata: Metadata = {
   title: { absolute: "gada — let's gather, and arrive safely" },
-  description: "Discover events, buy tickets, volunteer and host gatherings across Nigeria — with verified check-in and safety built in.",
+  description: "Discover gadarings, buy tickets, volunteer and host gatherings across Nigeria — with verified check-in and safety built in.",
   openGraph: {
     title: "gada — let's gather, and arrive safely",
     description: "Discover, attend and host gatherings across Nigeria, safely.",
@@ -21,20 +21,20 @@ export const metadata: Metadata = {
 
 // TODO: replace placeholder stats with real figures once we have them.
 const STATS = [
-  { value: "Nationwide", label: "Events across Nigeria" },
+  { value: "Nationwide", label: "Gadarings across Nigeria" },
   { value: "Minutes", label: "To create and publish" },
-  { value: "Built in", label: "Safety on every event" },
+  { value: "Built in", label: "Safety on every gadaring" },
 ];
 
 const FEATURES = [
   { icon: Zap, title: "Create in minutes", body: "Publish a gadaring in under three minutes — schedule, tickets and details in one flow." },
   { icon: QrCode, title: "Verified check-in", body: "Every ticket carries a QR code, so check-in at the door is fast and fraud-resistant." },
   { icon: ShieldCheck, title: "Safety built in", body: "Emergency contacts and verified attendance help everyone arrive and gather safely." },
-  { icon: Users, title: "Vendors & volunteers", body: "Bring your event to life — recruit volunteers by skill and host vendors in one place." },
+  { icon: Users, title: "Vendors & volunteers", body: "Bring your gadaring to life — recruit volunteers by skill and host vendors in one place." },
 ];
 
 const STEPS = [
-  { n: 1, icon: Compass, title: "Discover", body: "Browse events near you by category, date and price — no account needed to look." },
+  { n: 1, icon: Compass, title: "Discover", body: "Browse gadarings near you by category, date and price — no account needed to look." },
   { n: 2, icon: CalendarCheck, title: "Attend safely", body: "Grab your ticket, add an emergency contact, and check in with your QR code." },
   { n: 3, icon: Sparkles, title: "Host", body: "Create your own gadaring, sell tickets on local rails, and manage attendees live." },
 ];
@@ -51,7 +51,7 @@ export default function HomePage() {
               Let&apos;s gather, and arrive <span className="text-brand">safely.</span>
             </h1>
             <p className="max-w-md text-lg text-muted">
-              gada is where Nigeria gathers — discover events, buy tickets, volunteer and host your own,
+              gada is where Nigeria gathers — discover gadarings, buy tickets, volunteer and host your own,
               with verified check-in and safety built into every gadaring.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">

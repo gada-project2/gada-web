@@ -19,7 +19,7 @@ const RESULT_STYLES: Record<CheckInStatus, { bg: string; Icon: typeof CheckCircl
   checked_in: { bg: "bg-attending text-white", Icon: CheckCircle2, title: "Checked in" },
   already: { bg: "bg-invited text-invited-ink", Icon: AlertTriangle, title: "Already checked in" },
   invalid: { bg: "bg-coral text-white", Icon: XCircle, title: "Invalid ticket" },
-  wrong_event: { bg: "bg-coral text-white", Icon: XCircle, title: "Wrong event" },
+  wrong_event: { bg: "bg-coral text-white", Icon: XCircle, title: "Wrong gadaring" },
   error: { bg: "bg-coral text-white", Icon: XCircle, title: "Couldn't check in" },
 };
 

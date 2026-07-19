@@ -59,7 +59,7 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
           <div className="text-xs text-muted">{e.distance.toFixed(1)} km away</div>
         )}
         <Link href={`/events/${e.id}`} className="inline-block text-xs font-medium text-brand-ink hover:underline">
-          View event →
+          View gadaring →
         </Link>
       </div>
     ),
@@ -70,21 +70,21 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
       <Locate />
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Map</h1>
-        <p className="text-sm text-muted">Events happening near you, plotted on a map.</p>
+        <p className="text-sm text-muted">Gadarings happening near you, plotted on a map.</p>
       </header>
 
       {events.length === 0 ? (
         <EmptyState
           icon={MapPinned}
-          title="No events nearby"
-          description="There aren't any events around you right now — check back soon or widen your search from Discover."
+          title="No gadarings nearby"
+          description="There aren't any gadarings around you right now — check back soon or widen your search from Discover."
         />
       ) : (
         <div className="space-y-2">
           <MapViewDynamic markers={markers} center={center} zoom={12} height="calc(100dvh - 13rem)" />
           {missing > 0 && (
             <p className="text-xs text-faint">
-              {missing} {missing === 1 ? "event doesn't" : "events don't"} have a location set and{" "}
+              {missing} {missing === 1 ? "gadaring doesn't" : "gadarings don't"} have a location set and{" "}
               {missing === 1 ? "isn't" : "aren't"} shown on the map.
             </p>
           )}

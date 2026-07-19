@@ -8,7 +8,7 @@ import { resolveMediaUrl } from "@/lib/api/storage";
 import { requireUser } from "@/lib/auth/session";
 import { Pill } from "@/components/ui/Pill";
 import { categoryStyle } from "@/components/app/category";
-import { EventDetailTabs } from "@/components/app/EventDetailTabs";
+import { GadaringDetailTabs } from "@/components/app/GadaringDetailTabs";
 import { InterestToggle } from "@/components/app/InterestToggle";
 import { cn, formatEventDate } from "@/lib/utils";
 
@@ -17,11 +17,11 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const g = await getGadaring(id);
-  if (!g) return { title: "Event not found" };
+  if (!g) return { title: "Gadaring not found" };
   return { title: g.name, description: g.description?.slice(0, 160) };
 }
 
-export default async function EventPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function GadaringPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   const gadaring = await getGadaring(id);
@@ -90,11 +90,11 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
             <CheckCircle2 className="h-4 w-4" aria-hidden /> You&apos;re going
           </p>
         ) : (
-          <InterestToggle eventId={id} initialInterested={interest.interested} initialCount={interest.interestedCount} />
+          <InterestToggle gadaringId={id} initialInterested={interest.interested} initialCount={interest.interestedCount} />
         )}
       </header>
 
-      <EventDetailTabs
+      <GadaringDetailTabs
         gadaring={gadaring}
         tickets={tickets}
         roles={roles}

@@ -27,7 +27,7 @@ const schema = z.object({
     .string()
     .min(1, "Enter your date of birth")
     .refine((v) => !Number.isNaN(new Date(v).getTime()), "Enter a valid date")
-    .refine(isAdultDob, "You must be at least 18 to host events"),
+    .refine(isAdultDob, "You must be at least 18 to host gadarings"),
 });
 type Values = z.infer<typeof schema>;
 
@@ -58,7 +58,7 @@ export function ConvenerVerifyForm() {
       <Card className="space-y-3 p-6 text-center">
         <CheckCircle2 className="mx-auto h-8 w-8 text-brand" aria-hidden />
         <h2 className="text-lg font-semibold text-ink">You&apos;re verified</h2>
-        <p className="text-sm text-muted">Your convener account is ready — loading the event form…</p>
+        <p className="text-sm text-muted">Your convener account is ready — loading the gadaring form…</p>
       </Card>
     );
   }
@@ -90,7 +90,7 @@ export function ConvenerVerifyForm() {
         </FormField>
 
         <p className="text-xs text-muted">
-          Make sure your display name is accurate before verifying — it will be shown publicly as the event host.{" "}
+          Make sure your display name is accurate before verifying — it will be shown publicly as the gadaring host.{" "}
           <Link href="/profile" className="font-medium text-brand-ink hover:underline">Update your profile first →</Link>
         </p>
 

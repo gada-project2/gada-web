@@ -44,7 +44,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ p
       {bannerUrl && (
         <div className="relative h-40 overflow-hidden rounded-lg">
           {/* eslint-disable-next-line @next/next/no-img-element -- matches ImageUpload; signed R2 URLs aren't in next/image remotePatterns */}
-          <img src={bannerUrl} alt={g?.name ?? "Event banner"} className="absolute inset-0 h-full w-full object-cover" />
+          <img src={bannerUrl} alt={g?.name ?? "Gadaring banner"} className="absolute inset-0 h-full w-full object-cover" />
         </div>
       )}
 
