@@ -1,5 +1,6 @@
 import "server-only";
 import { apiFetch, apiList, apiRaw, ApiError } from "@/lib/api/client";
+import { getTokens } from "@/lib/auth/session";
 import type {
   Gadaring, GadaringFilters, Paginated, TicketTier, PingPoint, VolunteerRole, Assignee,
   GadaringReview, ReviewSummary, GadaringReviewsPage,
@@ -52,10 +53,17 @@ export async function getSponsored(filters: GadaringFilters = {}): Promise<Gadar
   return asArray<Gadaring>(await apiFetch<unknown>(`/events/sponsored${qs(filters)}`));
 }
 
-/** Returns null on 403/404 (missing or private) so callers can notFound(). */
+/**
+ * Returns null on 403/404 (missing or private) so callers can notFound().
+ * GET /events/:id is public, but the per-user `myPurchase` field is only
+ * populated when the request carries a valid Bearer token — so attach the
+ * token when the viewer is logged in, while still working for anonymous
+ * visitors (no token = the event still renders, `myPurchase` just stays null).
+ */
 export async function getGadaring(id: string): Promise<Gadaring | null> {
   try {
-    return await apiFetch<Gadaring>(`/events/${id}`);
+    const { accessToken } = await getTokens();
+    return await apiFetch<Gadaring>(`/events/${id}`, { token: accessToken ?? undefined });
   } catch (err) {
     if (err instanceof ApiError && (err.status === 404 || err.status === 403)) return null;
     throw err;
