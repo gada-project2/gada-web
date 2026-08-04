@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm run *)"
+      "Bash(npm run *)",
+      "Bash(python3 -c \"import sys,json; r=json.load\\(sys.stdin\\); print\\('success:', r.get\\('success'\\)\\); print\\('data:', list\\(r['data'].keys\\(\\)\\) if isinstance\\(r.get\\('data'\\),dict\\) else type\\(r.get\\('data'\\)\\).__name__\\)\")"
     ]
   }
 }
