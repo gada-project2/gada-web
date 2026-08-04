@@ -428,11 +428,13 @@ export type SendMessageDto = { content: string; type?: MessageType; mediaKey?: s
 /** A page of chat history — the list plus the API's `hasMore` pagination flag. */
 export type ChatHistoryPage = { messages: ChatMessage[]; hasMore: boolean };
 
+/** GET /chat/direct row — verified shape: keyed by `dmThreadKey`, the other
+ *  party under `otherUser` (there is no top-level `id`), plus a last-message
+ *  preview. Route to a thread with `otherUser.id`. */
 export type DmThread = {
-  id: string;
-  participant?: UserRef;
+  dmThreadKey: string;
+  otherUser: UserRef;
   lastMessage?: MessagePreview | null;
-  unreadCount?: number;
 };
 
 export type PollOption = { id?: string; text: string; votes?: number };

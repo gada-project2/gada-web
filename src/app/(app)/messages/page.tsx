@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MessageSquare, Users, ChevronRight } from "lucide-react";
 import { getDirectThreads } from "@/lib/api/chat";
 import { listCircles } from "@/lib/api/circles";
+import { resolveMediaUrl } from "@/lib/api/storage";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatEventDateShort } from "@/lib/utils";
@@ -15,6 +16,12 @@ export default async function MessagesPage() {
     getDirectThreads().catch(() => []),
     listCircles().catch(() => []),
   ]);
+
+  // Resolve each DM partner's avatar (private R2 key → signed URL) server-side,
+  // keyed by the thread's stable dmThreadKey.
+  const dmAvatars = new Map(
+    await Promise.all(dms.map(async (t) => [t.dmThreadKey, await resolveMediaUrl(t.otherUser.photoKey)] as const)),
+  );
 
   return (
     <div className="space-y-8">
@@ -30,12 +37,18 @@ export default async function MessagesPage() {
         ) : (
           <div className="space-y-3">
             {dms.map((t) => {
-              const name = t.participant?.displayName ?? "Conversation";
-              const userId = t.participant?.id ?? t.id;
+              const name = t.otherUser.displayName?.trim() || "Conversation";
+              const userId = t.otherUser.id;
+              const avatarUrl = dmAvatars.get(t.dmThreadKey);
               return (
-                <Link key={t.id} href={`/messages/${userId}`} className="block outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded-lg">
+                <Link key={t.dmThreadKey} href={`/messages/${userId}`} className="block outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded-lg">
                   <Card className="flex items-center gap-3 p-4 transition-colors hover:border-hairline-strong">
-                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-hairline text-sm font-semibold text-muted">{name.charAt(0).toUpperCase()}</div>
+                    {avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- signed R2 URL, not an optimisable asset
+                      <img src={avatarUrl} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+                    ) : (
+                      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-hairline text-sm font-semibold text-muted">{name.charAt(0).toUpperCase()}</div>
+                    )}
                     <div className="min-w-0 flex-1">
                       <h3 className="line-clamp-1 font-semibold text-ink">{name}</h3>
                       <p className="line-clamp-1 text-sm text-muted">
