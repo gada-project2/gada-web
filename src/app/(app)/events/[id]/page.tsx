@@ -10,6 +10,7 @@ import { Pill } from "@/components/ui/Pill";
 import { categoryStyle } from "@/components/app/category";
 import { GadaringDetailTabs } from "@/components/app/GadaringDetailTabs";
 import { InterestToggle } from "@/components/app/InterestToggle";
+import { ReportIssueLink } from "@/components/app/disputes/ReportIssueLink";
 import { cn, formatEventDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -107,6 +108,12 @@ export default async function GadaringPage({ params }: { params: Promise<{ id: s
         isConvener={isConvener}
         myPurchaseStatus={myPurchaseStatus}
       />
+
+      <div className="border-t border-hairline pt-4">
+        <ReportIssueLink type="GENERAL" eventId={id} anchorLabel={gadaring.name}>
+          Report an issue with this gadaring
+        </ReportIssueLink>
+      </div>
     </article>
   );
 }

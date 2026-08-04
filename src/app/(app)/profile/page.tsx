@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Settings, Bell, ChevronRight, HeartHandshake, Store, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Settings, Bell, ChevronRight, HeartHandshake, Store, ShieldAlert, ShieldCheck, LifeBuoy } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { canConvene } from "@/lib/auth/capabilities";
 import { presignDownload } from "@/lib/api/storage";
@@ -16,6 +16,7 @@ const LINKS = [
   { href: "/settings", label: "Settings", description: "Safety, volunteering, privacy", icon: Settings },
   { href: "/notifications", label: "Notifications", description: "Your activity and alerts", icon: Bell },
   { href: "/volunteering", label: "Volunteering", description: "Your applications", icon: HeartHandshake },
+  { href: "/disputes", label: "My disputes", description: "Report an issue & track responses", icon: LifeBuoy },
 ];
 
 export default async function ProfilePage() {

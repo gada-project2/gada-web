@@ -6,6 +6,7 @@ import { getVendor } from "@/lib/api/vendors";
 import { resolveMediaUrl } from "@/lib/api/storage";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ReportIssueLink } from "@/components/app/disputes/ReportIssueLink";
 import { formatNaira } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -100,6 +101,14 @@ export default async function VendorDetailPage({ params }: { params: Promise<{ i
           </Card>
         )}
       </section>
+
+      <div className="border-t border-hairline pt-4">
+        {/* GENERAL, no booth anchor — a booth can be disputed by more than one
+            party, so we don't presume one here (mirrors mobile's decision). */}
+        <ReportIssueLink type="GENERAL" anchorLabel={vendor.storeName}>
+          Report an issue with this vendor
+        </ReportIssueLink>
+      </div>
     </div>
   );
 }

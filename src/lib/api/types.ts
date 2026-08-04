@@ -692,3 +692,66 @@ export type CreateReviewDto = {
   body?: string;
   isAnonymous?: boolean;
 };
+
+// ── Disputes ────────────────────────────────────────────────────────────────
+// Shapes verified against gada-api src/disputes/* (controller, service, DTOs)
+// and the prisma Dispute/DisputeMessage models — not a prompt description.
+
+/** prisma enum DisputeType. GENERAL needs no anchor; the others expect one. */
+export type DisputeType = "PURCHASE" | "PAYOUT" | "VENDOR_BOOTH" | "GENERAL";
+
+/** prisma enum DisputeStatus. RESOLVED/REJECTED are terminal (thread read-only). */
+export type DisputeStatus = "OPEN" | "UNDER_REVIEW" | "RESOLVED" | "REJECTED";
+
+/** A single message in a dispute thread. `senderType` distinguishes the filer
+ *  ("USER") from support ("ADMIN") — the admin's identity is never exposed
+ *  beyond that flag in the consumer app. */
+export type DisputeMessage = {
+  id: string;
+  disputeId: string;
+  senderId: string;
+  senderType: "USER" | "ADMIN";
+  body: string;
+  createdAt: string;
+};
+
+/** The core Dispute row (POST /disputes response, and the base of the others). */
+export type Dispute = {
+  id: string;
+  filedByUserId: string;
+  type: DisputeType;
+  status: DisputeStatus;
+  purchaseId: string | null;
+  eventPayoutId: string | null;
+  vendorBoothId: string | null;
+  eventId: string | null;
+  subject: string;
+  description: string;
+  resolvedByAdminId: string | null;
+  /** Admin's resolution note — present once RESOLVED/REJECTED. */
+  resolution: string | null;
+  resolutionAction: string | null;
+  refundPurchaseId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+};
+
+/** GET /disputes/my row — a Dispute plus a last-activity preview. */
+export type DisputeListItem = Dispute & { lastMessage: DisputeMessage | null };
+
+/** GET /disputes/:id — the dispute with its full thread (messages ASC). */
+export type DisputeDetail = Dispute & { messages: DisputeMessage[] };
+
+/** POST /disputes body. subject 5–150, description 10–2000 (server-validated).
+ *  Anchor ids are optional here but required by type: PURCHASE→purchaseId,
+ *  PAYOUT→eventPayoutId, VENDOR_BOOTH→vendorBoothId (server 400 otherwise). */
+export type CreateDisputeDto = {
+  type: DisputeType;
+  subject: string;
+  description: string;
+  purchaseId?: string;
+  eventPayoutId?: string;
+  vendorBoothId?: string;
+  eventId?: string;
+};

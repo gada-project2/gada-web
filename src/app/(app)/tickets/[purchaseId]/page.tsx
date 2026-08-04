@@ -7,6 +7,7 @@ import { resolveMediaUrl } from "@/lib/api/storage";
 import { Card } from "@/components/ui/Card";
 import { TicketQr } from "@/components/app/TicketQr";
 import { statusPill } from "@/components/app/TicketCard";
+import { ReportIssueLink } from "@/components/app/disputes/ReportIssueLink";
 import { formatEventDate, formatNaira } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,12 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ p
         <Row label="Total" value={formatNaira(purchase.totalKobo)} />
         {purchase.holderName && <Row label="Holder" value={purchase.holderName} />}
       </Card>
+
+      <div className="border-t border-hairline pt-4">
+        <ReportIssueLink type="PURCHASE" purchaseId={purchaseId} eventId={g?.id ?? undefined} anchorLabel={g?.name ?? "your ticket"}>
+          Report an issue with this purchase
+        </ReportIssueLink>
+      </div>
     </article>
   );
 }
