@@ -194,7 +194,11 @@ export type Paginated<T> = { items: T[]; total: number; page: number; perPage: n
 export type CreateGadaringDto = {
   name: string;
   category: GadaringCategory;
-  visibility: GadaringVisibility;
+  // Wire field is `type` (prisma EventType: PUBLIC/PRIVATE/INVITE_ONLY) — renamed
+  // from the old `visibility` key, which was a mismatch against the live backend
+  // (POST /events has no `visibility` meaning Public/Private; that name is reserved
+  // for the group-scoped EventVisibility field below). Found while wiring Groups.
+  type: GadaringVisibility;
   startDate: string; // ISO 8601
   endDate: string;   // ISO 8601
   venue: string;
@@ -208,6 +212,12 @@ export type CreateGadaringDto = {
   bannerKey?: string;
   volunteerEnabled?: boolean;
   reminderTime?: string;
+  /** Post this event under a group — caller must be OWNER/ADMIN of it (verified
+   *  against gada-api src/events/dto/create-event.dto.ts). */
+  groupId?: string;
+  /** PUBLIC | MEMBERS_ONLY — only meaningful with groupId; without a group the
+   *  backend always forces PUBLIC. */
+  visibility?: GroupEventVisibility;
 };
 
 // bannerKey accepts null on update to clear an existing banner.
@@ -406,6 +416,106 @@ export type CreateCircleDto = {
 };
 export type UpdateCircleDto = Partial<CreateCircleDto>;
 export type AddMemberDto = { userId: string };
+
+// ── Groups ──────────────────────────────────────────────────────────────────
+// Field names, routes, and error codes verified against the real gada-api
+// source (src/groups/{groups.controller,groups.service}.ts + dto/*.ts) and the
+// prisma Group/GroupMember/GroupFollower/GroupCategory/GroupRole/EventVisibility
+// models on 2026-08-09 — NOT from a prompt description. Notable corrections
+// vs. a naive REST guess: leaving is DELETE /groups/:id/leave (not a DELETE on
+// /join), and unfollowing is DELETE /groups/:id/unfollow (not a DELETE on
+// /follow).
+export type GroupCategory =
+  | "OUTDOORS" | "FITNESS" | "GAMES" | "BOOKS" | "SPORTS"
+  | "ARTS" | "FOOD" | "FAITH" | "BUSINESS" | "OTHER";
+
+export const GROUP_CATEGORIES: GroupCategory[] = [
+  "OUTDOORS", "FITNESS", "GAMES", "BOOKS", "SPORTS",
+  "ARTS", "FOOD", "FAITH", "BUSINESS", "OTHER",
+];
+
+export type GroupMemberRole = "OWNER" | "ADMIN" | "MEMBER";
+
+/** prisma EventVisibility — an event's group-scoped access, PUBLIC or
+ *  MEMBERS_ONLY. Unrelated to GadaringVisibility (PUBLIC|PRIVATE), which maps
+ *  to the separate `type` field on CreateGadaringDto. */
+export type GroupEventVisibility = "PUBLIC" | "MEMBERS_ONLY";
+
+/** GET /groups directory + /groups/my row shape (GroupsService#directoryRow). */
+export type GroupSummary = {
+  id: string;
+  name: string;
+  category: GroupCategory;
+  photoKey?: string | null;
+  memberCount: number;
+  followerCount: number;
+  createdAt: string;
+  /** Present on /groups/my rows only. */
+  myRole?: GroupMemberRole;
+};
+
+/** GET /groups/:id — enriched with myRole/isFollowing when authenticated
+ *  (OptionalJwtGuard); both are null/false for an anonymous viewer. */
+export type Group = {
+  id: string;
+  name: string;
+  description?: string | null;
+  category: GroupCategory;
+  photoKey?: string | null;
+  memberCount: number;
+  followerCount: number;
+  createdAt: string;
+  createdBy: { id: string; displayName?: string | null; photoKey?: string | null };
+  myRole: GroupMemberRole | null;
+  isFollowing: boolean;
+};
+
+/** GET /groups/:id/members row. */
+export type GroupMember = {
+  userId: string;
+  role: GroupMemberRole;
+  joinedAt: string;
+  user?: UserRef;
+};
+
+export type GroupFilters = {
+  category?: GroupCategory;
+  search?: string;
+  page?: number;
+  perPage?: number;
+};
+
+export type CreateGroupDto = {
+  name: string;
+  description?: string;
+  category: GroupCategory;
+  photoKey?: string;
+};
+export type UpdateGroupDto = Partial<CreateGroupDto>;
+
+/** PATCH /groups/:id/members/:userId body — OWNER only; OWNER itself is never
+ *  a settable value (ownership transfer is out of scope on this endpoint). */
+export type UpdateMemberRoleDto = { role: "ADMIN" | "MEMBER" };
+
+/**
+ * GET /events/:id restricted-teaser shape (EventsService#membersOnlyTeaser),
+ * returned with a normal 200 (not a 403) when a MEMBERS_ONLY event's viewer is
+ * neither the convener nor a member of its group. Deliberately withholds
+ * description/address/tiers/etc. — render a "join to view" prompt, not the
+ * full detail UI.
+ */
+export type RestrictedGadaringTeaser = {
+  id: string;
+  name: string;
+  bannerKey?: string | null;
+  category: GadaringCategory;
+  startDate: string;
+  endDate: string;
+  visibility: "MEMBERS_ONLY";
+  restricted: true;
+  group: { id: string; name: string; photoKey?: string | null } | null;
+  message: string;
+};
 
 // ── Chat & polls ──────────────────────────────────────────────────────────────
 export type MessageType = "TEXT" | "IMAGE" | "POLL";

@@ -4,13 +4,13 @@ import { useRouter } from "next/navigation";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Trash2, MapPinOff } from "lucide-react";
+import { Plus, Trash2, MapPinOff, Users2 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input, FormField, FormError } from "@/components/ui/Input";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { HostingNotEnabled } from "@/components/app/HostingNotEnabled";
-import type { CreateGadaringDto, CreateTicketDto, TicketType, GadaringCategory } from "@/lib/api/types";
+import type { CreateGadaringDto, CreateTicketDto, TicketType, GadaringCategory, GroupEventVisibility } from "@/lib/api/types";
 import { createGadaringAction } from "@/lib/manage/actions";
 import { geocodeAddress } from "@/lib/geo/actions";
 import { deleteUpload } from "@/lib/upload/actions";
@@ -84,11 +84,14 @@ function numOrUndef(s?: string): number | undefined {
 const NO_LOCATION_WARNING =
   "We couldn't pinpoint this address on the map. Your gadaring will still be created, but won't appear in map/nearby searches until you add a location manually from the manage page.";
 
-export function CreateForm() {
+export function CreateForm({ group }: { group?: { id: string; name: string } | null }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [gate, setGate] = useState<string | null>(null);
+  // Only meaningful when arriving with a groupId (from a group's "Create Event"
+  // button) — sent as the event's `visibility` field.
+  const [groupVisibility, setGroupVisibility] = useState<GroupEventVisibility>("PUBLIC");
   // Set to the new event's id when it was created but its address couldn't be
   // geocoded — we pause here to surface a non-blocking heads-up before manage.
   const [createdWithoutLocation, setCreatedWithoutLocation] = useState<string | null>(null);
@@ -173,7 +176,7 @@ export function CreateForm() {
     const dto: CreateGadaringDto = {
       name: values.name,
       category: values.category,
-      visibility: values.visibility,
+      type: values.visibility,
       ticketKind: values.ticketKind,
       startDate: new Date(values.startDateTime).toISOString(),
       endDate: new Date(values.endDateTime).toISOString(),
@@ -185,6 +188,8 @@ export function CreateForm() {
       dressCode: values.dressCode?.trim() || undefined,
       fyis: values.fyis?.trim() || undefined,
       bannerKey: bannerKey || undefined,
+      groupId: group?.id,
+      visibility: group ? groupVisibility : undefined,
     };
     const tierDtos: CreateTicketDto[] = values.tiers.map((t) => ({
       type: t.type,
@@ -243,6 +248,25 @@ export function CreateForm() {
                   <option value="PRIVATE">Private — only people with the link</option>
                 </select>
               </FormField>
+              {group && (
+                <>
+                  <div className="flex items-center gap-2 rounded-[12px] border border-hairline-strong bg-page px-3.5 py-2.5 text-sm text-ink">
+                    <Users2 className="h-4 w-4 shrink-0 text-brand-ink" aria-hidden />
+                    Posting under <span className="font-medium">{group.name}</span>
+                  </div>
+                  <FormField label="Who can see this event" htmlFor="groupVisibility">
+                    <select
+                      id="groupVisibility"
+                      className={fieldClass}
+                      value={groupVisibility}
+                      onChange={(e) => setGroupVisibility(e.target.value as GroupEventVisibility)}
+                    >
+                      <option value="PUBLIC">Public — anyone can see it</option>
+                      <option value="MEMBERS_ONLY">Members only — just {group.name} members</option>
+                    </select>
+                  </FormField>
+                </>
+              )}
               <FormField label="Description" htmlFor="description" error={errors.description?.message}>
                 <textarea id="description" rows={4} placeholder="What's the gathering about?" className={`${fieldClass} h-auto resize-y py-2.5`} {...register("description")} />
               </FormField>

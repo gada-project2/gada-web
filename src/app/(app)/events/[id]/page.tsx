@@ -11,6 +11,7 @@ import { categoryStyle } from "@/components/app/category";
 import { GadaringDetailTabs } from "@/components/app/GadaringDetailTabs";
 import { InterestToggle } from "@/components/app/InterestToggle";
 import { ReportIssueLink } from "@/components/app/disputes/ReportIssueLink";
+import { RestrictedEventTeaser } from "@/components/app/RestrictedEventTeaser";
 import { cn, formatEventDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const g = await getGadaring(id);
   if (!g) return { title: "Gadaring not found" };
+  if ("restricted" in g) return { title: g.name };
   return { title: g.name, description: g.description?.slice(0, 160) };
 }
 
@@ -28,6 +30,14 @@ export default async function GadaringPage({ params }: { params: Promise<{ id: s
   const gadaring = await getGadaring(id);
   // getGadaring returns null for 404 and 403 (private) — both render as not found.
   if (!gadaring) notFound();
+
+  // A MEMBERS_ONLY event the viewer can't fully see comes back as a 200 teaser
+  // (id/name/bannerKey/category/dates/message/group only) — branch explicitly
+  // rather than let the missing fields below render blank. See getGadaring().
+  if ("restricted" in gadaring) {
+    const bannerUrl = await resolveMediaUrl(gadaring.bannerKey);
+    return <RestrictedEventTeaser event={gadaring} bannerUrl={bannerUrl} />;
+  }
 
   const [tickets, roles, pingPoints, assignees, myApps, reviews, interest, user, bannerUrl] = await Promise.all([
     getTickets(id),

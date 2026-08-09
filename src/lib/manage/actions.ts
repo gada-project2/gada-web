@@ -89,10 +89,14 @@ export async function repeatAction(id: string, startDateTime: string, endDateTim
   try {
     const g = await getGadaring(id);
     if (!g) return { ok: false, error: "Couldn't find the event to repeat." };
+    // Repeat is only reachable from the manage page for an event the caller owns —
+    // the restricted teaser is only ever returned to non-owner viewers, so this
+    // should never actually hit, but narrow the type honestly rather than assert.
+    if ("restricted" in g) return { ok: false, error: "Couldn't find the event to repeat." };
     const dto: CreateGadaringDto = {
       name: g.name,
       category: g.category,
-      visibility: g.visibility,
+      type: g.visibility,
       startDate: startDateTime,
       endDate: endDateTime,
       venue: g.venue,

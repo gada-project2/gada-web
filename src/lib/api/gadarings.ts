@@ -3,7 +3,7 @@ import { apiFetch, apiList, apiRaw, ApiError } from "@/lib/api/client";
 import { getTokens } from "@/lib/auth/session";
 import type {
   Gadaring, GadaringFilters, Paginated, TicketTier, PingPoint, VolunteerRole, Assignee,
-  GadaringReview, ReviewSummary, GadaringReviewsPage,
+  GadaringReview, ReviewSummary, GadaringReviewsPage, RestrictedGadaringTeaser,
 } from "@/lib/api/types";
 
 const EMPTY_SUMMARY: ReviewSummary = {
@@ -59,11 +59,16 @@ export async function getSponsored(filters: GadaringFilters = {}): Promise<Gadar
  * populated when the request carries a valid Bearer token — so attach the
  * token when the viewer is logged in, while still working for anonymous
  * visitors (no token = the event still renders, `myPurchase` just stays null).
+ *
+ * A MEMBERS_ONLY event a non-member/non-owner viewer can't see in full comes
+ * back as a normal 200 with the restricted-teaser shape (EventsService#findOne
+ * calls membersOnlyTeaser(), it does NOT throw 403) — so that case is NOT one
+ * of the caught statuses below; callers must branch on `"restricted" in`.
  */
-export async function getGadaring(id: string): Promise<Gadaring | null> {
+export async function getGadaring(id: string): Promise<Gadaring | RestrictedGadaringTeaser | null> {
   try {
     const { accessToken } = await getTokens();
-    return await apiFetch<Gadaring>(`/events/${id}`, { token: accessToken ?? undefined });
+    return await apiFetch<Gadaring | RestrictedGadaringTeaser>(`/events/${id}`, { token: accessToken ?? undefined });
   } catch (err) {
     if (err instanceof ApiError && (err.status === 404 || err.status === 403)) return null;
     throw err;
