@@ -33,15 +33,20 @@ export async function createGadaringAction(
   try {
     created = await createGadaring(gadaring);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 403) {
-      // Not a convener — surface the gate so HostingNotEnabled offers verification.
-      const verification = err.code === "CONVENER_VERIFICATION_REQUIRED";
+    // Only the convener gate replaces the whole form with HostingNotEnabled.
+    // The real code (verified against gada-api src/events/events.service.ts
+    // #assertConvener) is CONVENER_REQUIRED, NOT "CONVENER_VERIFICATION_REQUIRED"
+    // — the old check here never matched, so this gate silently never fired with
+    // its intended message. Every OTHER 403 (NOT_GROUP_ADMIN, NOT_CIRCLE_MEMBER,
+    // CIRCLE_AND_GROUP_EXCLUSIVE, …) is a normal inline form error, not a reason
+    // to swap in the NIN-verification screen — a circleId submission in
+    // particular skips assertConvener entirely, so CONVENER_REQUIRED can never
+    // fire for it; a stray 403 there is a real membership/exclusivity problem.
+    if (err instanceof ApiError && err.status === 403 && err.code === "CONVENER_REQUIRED") {
       return {
         ok: false,
         gate: true,
-        error: verification
-          ? "Your account needs convener verification before you can host events."
-          : "Event hosting isn't enabled on your account yet.",
+        error: "Your account needs convener verification before you can host events.",
       };
     }
     return fail(err);

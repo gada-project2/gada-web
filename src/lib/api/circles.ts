@@ -1,7 +1,7 @@
 import "server-only";
-import { apiFetch, ApiError } from "@/lib/api/client";
+import { apiFetch, apiList, ApiError } from "@/lib/api/client";
 import { getTokens } from "@/lib/auth/session";
-import type { Circle, CreateCircleDto, UpdateCircleDto, ChatMessage } from "@/lib/api/types";
+import type { Circle, CreateCircleDto, UpdateCircleDto, ChatMessage, Gadaring, Paginated } from "@/lib/api/types";
 
 async function token() {
   return (await getTokens()).accessToken;
@@ -58,5 +58,32 @@ export async function getCircleMedia(id: string): Promise<ChatMessage[]> {
     return asArray<ChatMessage>(await apiFetch<unknown>(`/circles/${enc(id)}/media`, { token: await token() }));
   } catch {
     return [];
+  }
+}
+
+/**
+ * GET /circles/:id/events — events tied to this circle (member-only; the whole
+ * CirclesController sits behind JwtGuard, and the service additionally 403s
+ * NOT_CIRCLE_MEMBER for a non-member). Returns the same event-summary shape as
+ * GET /events (EventsService#summary), paginated the same way as
+ * GET /groups/:id/events. Degrades to an empty page on failure (mirrors
+ * getCircleMedia) so the detail page still renders if the caller somehow isn't
+ * a member by the time this loads.
+ */
+export async function listCircleEvents(id: string, filters: { page?: number; perPage?: number } = {}): Promise<Paginated<Gadaring>> {
+  const p = new URLSearchParams();
+  if (filters.page) p.set("page", String(filters.page));
+  if (filters.perPage) p.set("perPage", String(filters.perPage));
+  const qs = p.toString() ? `?${p}` : "";
+  try {
+    const { items, meta } = await apiList<Gadaring>(`/circles/${enc(id)}/events${qs}`, { token: await token() });
+    return {
+      items,
+      total: meta?.total ?? items.length,
+      page: meta?.page ?? filters.page ?? 1,
+      perPage: meta?.perPage ?? filters.perPage ?? 20,
+    };
+  } catch {
+    return { items: [], total: 0, page: filters.page ?? 1, perPage: filters.perPage ?? 20 };
   }
 }

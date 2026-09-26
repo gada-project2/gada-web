@@ -58,7 +58,13 @@ const schema = z
     dressCode: z.string().optional(),
     fyis: z.string().optional(),
     ticketKind: z.enum(["FREE", "PAID"]),
-    tiers: z.array(tierSchema).min(1, "Add at least one ticket tier"),
+    // Zero tiers is a valid submission for EVERY event, not just circle ones —
+    // EventsService#publish auto-creates a free "General Admission" tier when a
+    // DRAFT reaches PUBLISHED with none configured (verified in gada-api
+    // src/events/events.service.ts#ensureDefaultTier, applied unconditionally on
+    // publish). The form used to force "at least one tier" here regardless, which
+    // was friction the backend had already made unnecessary — removed.
+    tiers: z.array(tierSchema),
   })
   .refine((d) => new Date(d.endDateTime) > new Date(d.startDateTime), {
     message: "End must be after the start time",
@@ -84,14 +90,29 @@ function numOrUndef(s?: string): number | undefined {
 const NO_LOCATION_WARNING =
   "We couldn't pinpoint this address on the map. Your gadaring will still be created, but won't appear in map/nearby searches until you add a location manually from the manage page.";
 
-export function CreateForm({ group }: { group?: { id: string; name: string } | null }) {
+export function CreateForm({
+  group, circle, userCanConvene,
+}: {
+  group?: { id: string; name: string } | null;
+  circle?: { id: string; name: string } | null;
+  /** Needed for the circle free-only rule (TicketsService#assertTierAllowed) —
+   *  the restriction lifts the moment the circle-event creator is verified. */
+  userCanConvene?: boolean;
+}) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [gate, setGate] = useState<string | null>(null);
   // Only meaningful when arriving with a groupId (from a group's "Create Event"
-  // button) — sent as the event's `visibility` field.
+  // button) — sent as the event's `visibility` field. Circle events have no
+  // equivalent choice: they're always forced MEMBERS_ONLY server-side.
   const [groupVisibility, setGroupVisibility] = useState<GroupEventVisibility>("PUBLIC");
+  // A circle event skips convener verification to be created at all, but its
+  // creator pays for that with a free-only restriction (CIRCLE_EVENT_PAID_NOT_ALLOWED)
+  // until they verify. Proactively disable the paid-tier path rather than let
+  // that error surface after submission (matches HostingNotEnabled's own
+  // proactive-gate pattern) — moot once the creator is a verified convener.
+  const restrictToFree = !!circle && !userCanConvene;
   // Set to the new event's id when it was created but its address couldn't be
   // geocoded — we pause here to surface a non-blocking heads-up before manage.
   const [createdWithoutLocation, setCreatedWithoutLocation] = useState<string | null>(null);
@@ -124,7 +145,9 @@ export function CreateForm({ group }: { group?: { id: string; name: string } | n
   const { register, control, handleSubmit, trigger, formState: { errors, isSubmitting } } = form;
   const tiers = useFieldArray({ control, name: "tiers" });
   const ticketKind = useWatch({ control, name: "ticketKind" });
-  const isFree = ticketKind === "FREE";
+  // Locked to FREE (not just defaulted) when the free-only rule applies —
+  // the select below is disabled in that case, so this is the source of truth.
+  const isFree = restrictToFree || ticketKind === "FREE";
 
   async function next() {
     const ok = await trigger(STEP_FIELDS[step]);
@@ -189,12 +212,20 @@ export function CreateForm({ group }: { group?: { id: string; name: string } | n
       fyis: values.fyis?.trim() || undefined,
       bannerKey: bannerKey || undefined,
       groupId: group?.id,
+      circleId: circle?.id,
+      // Circle events force MEMBERS_ONLY server-side regardless of what's sent
+      // here (EventsService#create), so there's nothing meaningful to send.
       visibility: group ? groupVisibility : undefined,
     };
     const tierDtos: CreateTicketDto[] = values.tiers.map((t) => ({
-      type: t.type,
+      // Defense in depth: even though the UI locks these to FREE/₦0 when
+      // restrictToFree, force it here too so a stale/tampered form value can
+      // never trip CIRCLE_EVENT_PAID_NOT_ALLOWED after the event is already
+      // created — TicketsService#assertTierAllowed treats a non-FREE `type`
+      // as "paid" independent of price, not just a positive priceKobo.
+      type: restrictToFree ? "FREE" : t.type,
       name: t.name,
-      priceKobo: values.ticketKind === "FREE" ? 0 : Math.round((Number(t.priceNaira) || 0) * 100),
+      priceKobo: isFree ? 0 : Math.round((Number(t.priceNaira) || 0) * 100),
       quantity: numOrUndef(t.quantity),
     }));
 
@@ -248,24 +279,29 @@ export function CreateForm({ group }: { group?: { id: string; name: string } | n
                   <option value="PRIVATE">Private — only people with the link</option>
                 </select>
               </FormField>
+              {(group || circle) && (
+                <div className="flex items-center gap-2 rounded-[12px] border border-hairline-strong bg-page px-3.5 py-2.5 text-sm text-ink">
+                  <Users2 className="h-4 w-4 shrink-0 text-brand-ink" aria-hidden />
+                  Posting under <span className="font-medium">{group?.name ?? circle?.name}</span>
+                </div>
+              )}
               {group && (
-                <>
-                  <div className="flex items-center gap-2 rounded-[12px] border border-hairline-strong bg-page px-3.5 py-2.5 text-sm text-ink">
-                    <Users2 className="h-4 w-4 shrink-0 text-brand-ink" aria-hidden />
-                    Posting under <span className="font-medium">{group.name}</span>
-                  </div>
-                  <FormField label="Who can see this event" htmlFor="groupVisibility">
-                    <select
-                      id="groupVisibility"
-                      className={fieldClass}
-                      value={groupVisibility}
-                      onChange={(e) => setGroupVisibility(e.target.value as GroupEventVisibility)}
-                    >
-                      <option value="PUBLIC">Public — anyone can see it</option>
-                      <option value="MEMBERS_ONLY">Members only — just {group.name} members</option>
-                    </select>
-                  </FormField>
-                </>
+                <FormField label="Who can see this event" htmlFor="groupVisibility">
+                  <select
+                    id="groupVisibility"
+                    className={fieldClass}
+                    value={groupVisibility}
+                    onChange={(e) => setGroupVisibility(e.target.value as GroupEventVisibility)}
+                  >
+                    <option value="PUBLIC">Public — anyone can see it</option>
+                    <option value="MEMBERS_ONLY">Members only — just {group.name} members</option>
+                  </select>
+                </FormField>
+              )}
+              {circle && (
+                <p className="text-xs text-muted">
+                  Circle events are always members-only and won&apos;t appear in Discover — only {circle.name} members can see it.
+                </p>
               )}
               <FormField label="Description" htmlFor="description" error={errors.description?.message}>
                 <textarea id="description" rows={4} placeholder="What's the gathering about?" className={`${fieldClass} h-auto resize-y py-2.5`} {...register("description")} />
@@ -325,11 +361,16 @@ export function CreateForm({ group }: { group?: { id: string; name: string } | n
           {step === 3 && (
             <>
               <FormField label="Ticket type" htmlFor="ticketKind" error={errors.ticketKind?.message}>
-                <select id="ticketKind" className={fieldClass} {...register("ticketKind")}>
+                <select id="ticketKind" className={fieldClass} disabled={restrictToFree} {...register("ticketKind")}>
                   <option value="FREE">Free entry</option>
-                  <option value="PAID">Paid</option>
+                  {!restrictToFree && <option value="PAID">Paid</option>}
                 </select>
               </FormField>
+              {restrictToFree && (
+                <p className="text-xs text-muted">
+                  Circle events are free-only until you&apos;re a verified convener. Verify to enable paid tickets.
+                </p>
+              )}
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -338,24 +379,29 @@ export function CreateForm({ group }: { group?: { id: string; name: string } | n
                     <Plus className="h-4 w-4" /> Add tier
                   </Button>
                 </div>
+                {/* Ticket tiers are entirely optional — skipping them is a normal,
+                    supported path (EventsService#ensureDefaultTier), not a hidden
+                    fallback the convener discovers by accident. */}
+                <p className="text-xs text-faint">Skip this to publish with a free General Admission ticket.</p>
                 {typeof errors.tiers?.message === "string" && <p className="text-sm text-coral-ink" role="alert">{errors.tiers.message}</p>}
+                {tiers.fields.length === 0 && (
+                  <p className="text-sm text-muted">No tiers added — this event will publish as free entry.</p>
+                )}
 
                 {tiers.fields.map((f, i) => (
                   <Card key={f.id} className="space-y-3 p-4">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium uppercase tracking-wide text-faint">Tier {i + 1}</span>
-                      {tiers.fields.length > 1 && (
-                        <button type="button" onClick={() => tiers.remove(i)} className="text-muted hover:text-coral-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded" aria-label={`Remove tier ${i + 1}`}>
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
+                      <button type="button" onClick={() => tiers.remove(i)} className="text-muted hover:text-coral-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded" aria-label={`Remove tier ${i + 1}`}>
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <FormField label="Tier name" htmlFor={`tier-name-${i}`} error={errors.tiers?.[i]?.name?.message}>
                         <Input id={`tier-name-${i}`} placeholder="General admission" {...register(`tiers.${i}.name`)} />
                       </FormField>
                       <FormField label="Type" htmlFor={`tier-type-${i}`} error={errors.tiers?.[i]?.type?.message}>
-                        <select id={`tier-type-${i}`} className={fieldClass} {...register(`tiers.${i}.type`)}>
+                        <select id={`tier-type-${i}`} className={fieldClass} disabled={restrictToFree} {...register(`tiers.${i}.type`)}>
                           {TIER_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                         </select>
                       </FormField>
@@ -370,7 +416,7 @@ export function CreateForm({ group }: { group?: { id: string; name: string } | n
                     </div>
                   </Card>
                 ))}
-                {isFree && <p className="text-xs text-faint">Free gadarings: every tier is priced at ₦0.</p>}
+                {isFree && tiers.fields.length > 0 && <p className="text-xs text-faint">Free gadarings: every tier is priced at ₦0.</p>}
               </div>
             </>
           )}

@@ -7,9 +7,18 @@ import { cn, formatEventDate } from "@/lib/utils";
 
 /**
  * Shown instead of the full event detail UI when GET /events/:id comes back as
- * EventsService#membersOnlyTeaser (a MEMBERS_ONLY event, viewer isn't the
- * convener or a member of its group). That response deliberately withholds
- * description/address/tiers/etc. — never try to render those from this shape.
+ * EventsService#restrictedTeaser (formerly membersOnlyTeaser) — a MEMBERS_ONLY
+ * group event OR any circle event, viewer isn't the convener or a member of
+ * the owning group/circle. That response deliberately withholds description/
+ * address/tiers/etc. — never try to render those from this shape.
+ *
+ * Same component, same fields, for both restriction kinds (confirmed by the
+ * gada-api commit that added circle events: `group` is unchanged, `circle` is
+ * added alongside it, exactly one of the two is ever non-null) — only the CTA
+ * differs: a group has self-service join (POST /groups/:id/join), so it gets a
+ * "Join" button; a circle has none (CirclesService#addMember is owner/admin
+ * only, and GET /circles/:id itself 403s a non-member — see requireMember), so
+ * there's nothing to link to or self-initiate. Show plain text instead.
  */
 export function RestrictedEventTeaser({ event, bannerUrl }: { event: RestrictedGadaringTeaser; bannerUrl?: string | null }) {
   const style = categoryStyle(event.category);
@@ -42,11 +51,17 @@ export function RestrictedEventTeaser({ event, bannerUrl }: { event: RestrictedG
         </span>
         <div className="space-y-1">
           <h2 className="text-base font-semibold text-ink">{event.message}</h2>
-          <p className="text-sm text-muted">Join the group to see the full details for this event.</p>
+          <p className="text-sm text-muted">
+            {event.group
+              ? "Join the group to see the full details for this event."
+              : "Ask a member to add you to the circle to see the full details for this event."}
+          </p>
         </div>
         {event.group && (
           <ButtonLink href={`/groups/${event.group.id}`}>Join {event.group.name}</ButtonLink>
         )}
+        {/* No CTA for a circle: joining isn't self-service (owner/admin adds you),
+            and a non-member can't even open /circles/:id to be pointed there. */}
       </div>
     </article>
   );

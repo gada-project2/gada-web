@@ -218,6 +218,15 @@ export type CreateGadaringDto = {
   /** PUBLIC | MEMBERS_ONLY — only meaningful with groupId; without a group the
    *  backend always forces PUBLIC. */
   visibility?: GroupEventVisibility;
+  /**
+   * Tie this event to a circle — caller must be a member (any role; verified
+   * against gada-api src/circles CirclesService#requireMember — no OWNER/ADMIN
+   * restriction like groupId has). Mutually exclusive with groupId
+   * (CIRCLE_AND_GROUP_EXCLUSIVE). Skips convener verification entirely and is
+   * always forced to MEMBERS_ONLY server-side regardless of `visibility` above
+   * — never send `visibility` alongside this field, it's a no-op.
+   */
+  circleId?: string;
 };
 
 // bannerKey accepts null on update to clear an existing banner.
@@ -504,6 +513,12 @@ export type UpdateMemberRoleDto = { role: "ADMIN" | "MEMBER" };
  * description/address/tiers/etc. — render a "join to view" prompt, not the
  * full detail UI.
  */
+/**
+ * Shape confirmed unchanged by gada-api commit "Add circle-scoped events…"
+ * (src/events/events.service.ts#restrictedTeaser, formerly membersOnlyTeaser):
+ * `group` stays always-present (null for a circle event), with `circle` added
+ * alongside it (null for a group event) — the exact same renderer handles both.
+ */
 export type RestrictedGadaringTeaser = {
   id: string;
   name: string;
@@ -514,6 +529,7 @@ export type RestrictedGadaringTeaser = {
   visibility: "MEMBERS_ONLY";
   restricted: true;
   group: { id: string; name: string; photoKey?: string | null } | null;
+  circle: { id: string; name: string; photoKey?: string | null } | null;
   message: string;
 };
 

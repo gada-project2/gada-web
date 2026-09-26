@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
-import { getCircle, getCircleMedia } from "@/lib/api/circles";
+import { ArrowLeft, CalendarPlus } from "lucide-react";
+import { getCircle, getCircleMedia, listCircleEvents } from "@/lib/api/circles";
+import { resolveMediaUrl } from "@/lib/api/storage";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
+import { ButtonLink } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { GadaringCard } from "@/components/app/GadaringCard";
 import { CircleMembers } from "@/components/app/CircleMembers";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { loadCircleMessages, createCirclePollAction, sendCircleMessageAction } from "@/lib/chat/actions";
@@ -17,7 +21,12 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
   const circle = await getCircle(id);
   if (!circle) notFound();
 
-  const media = await getCircleMedia(id);
+  const [media, eventsPage] = await Promise.all([getCircleMedia(id), listCircleEvents(id)]);
+  const bannerUrls = new Map(
+    await Promise.all(
+      eventsPage.items.map(async (e) => [e.id, await resolveMediaUrl(e.bannerKey)] as const),
+    ),
+  );
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -29,10 +38,17 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
         <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-tint text-lg font-semibold text-brand-ink">
           {circle.name.charAt(0).toUpperCase()}
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold tracking-tight text-ink">{circle.name}</h1>
           <p className="text-sm text-muted">{circle.memberCount ?? circle.members?.length ?? 0} members</p>
         </div>
+        {/* Any circle member can post an event under it (CirclesService#requireMember
+            has no role check, unlike Groups' OWNER/ADMIN restriction) — this page
+            itself is already member-gated (getCircle 403s a non-member to null,
+            which 404s above), so no extra role check is needed here. */}
+        <ButtonLink href={`/create?circleId=${circle.id}`} size="sm" variant="secondary">
+          <CalendarPlus className="h-4 w-4" /> <span className="hidden sm:inline">Create event</span>
+        </ButtonLink>
       </header>
 
       <div className="flex flex-wrap gap-2">
@@ -49,6 +65,17 @@ export default async function CircleDetailPage({ params }: { params: Promise<{ i
       />
 
       <CircleMembers circle={circle} />
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold text-ink">Events</h2>
+        {eventsPage.items.length === 0 ? (
+          <EmptyState title="No events yet" description="Events posted under this circle will show up here." />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {eventsPage.items.map((e) => <GadaringCard key={e.id} gadaring={e} bannerUrl={bannerUrls.get(e.id)} />)}
+          </div>
+        )}
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-ink">Shared media</h2>
